@@ -4213,3 +4213,16 @@ body.nav-open #uxKbdBtn, body.nav-open #uxQuickBtn, body.nav-open .fab-add { vis
 .bgt-ms-arrow { transition: opacity .2s ease, transform .15s ease; }
 .bgt-ms-arrow:active:not(:disabled) { transform: scale(.9); }
 @media (prefers-reduced-motion: reduce) { .bgt-ms-scroll, .month-nav-scroll { scroll-behavior: auto; } }
+
+/* ═══ نصوص عربي طويلة: تلف على سطرين بدل ما تتقطع (مديونيات + تذكيرات + تابات) ═══ */
+:root .debt-badge { white-space: normal; overflow: visible; text-overflow: clip; max-width: 100%; border-radius: 12px; padding: 3px 10px; line-height: 1.55; text-align: start; }
+:root .cc-head-main { min-width: 0; flex: 1; }
+:root .cc-title { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; line-height: 1.45; }
+:root .rem-badge { white-space: normal; max-width: 100%; border-radius: 12px; line-height: 1.55; text-align: start; }
+:root .rem-card-title { overflow-wrap: anywhere; }
+:root .tab span { overflow-wrap: anywhere; line-height: 1.4; }
+@media (max-width: 560px) {
+  :root .rem-card { flex-wrap: wrap; row-gap: 8px; }
+  :root .rem-card-body { flex: 1 1 100%; }
+  :root .rem-card .rem-act-btn { margin-inline-start: auto; }
+}

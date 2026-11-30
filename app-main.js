@@ -3906,7 +3906,7 @@ function showPage(name, el) {
   document.getElementById('page-' + name).classList.add('active');
   el.classList.add('active');
   localStorage.setItem('activePage', name);
-  if (name === 'budget') { bgtRender(); bgtSwitchPage(localStorage.getItem('bgtActiveSubTab') || 'summary'); }
+  if (name === 'budget') { bgtRender(); bgtSwitchPage(localStorage.getItem('bgtActiveSubTab') || 'summary'); setTimeout(() => { try { bgtMaybeAskClose(); } catch(e) {} }, 500); }
   if (name === 'overview') { setTimeout(() => smartStatsRender(false), 80); }
   if (name === 'reminders') { _refreshRemindersUI(); togglePgReminderTypeUI(); }
   // إخفاء كل شرائط الملخص عند تغيير الصفحة ثم إعادة الفحص
@@ -7404,7 +7404,7 @@ function bgtRenderAnalytics() {
 
 // ── أكشنز الميزانية ──
 function bgtToggleYear(yi){ window._bgtUserNav=true; BG.curY=yi; if(BG.years[yi].months.length) BG.curM=0; localStorage.setItem('budget_curY',BG.curY); localStorage.setItem('budget_curM',BG.curM); bgtRender(); }
-function bgtSelMonth(yi,mi){ window._bgtUserNav=true; bgtAutoLockPrevious(yi,mi); BG.curY=yi; BG.curM=mi; localStorage.setItem('budget_curY',yi); localStorage.setItem('budget_curM',mi); bgtRender(); if(window.innerWidth<=768){ bgtCloseSidebar(); } }
+function bgtSelMonth(yi,mi){ window._bgtUserNav=true; BG.curY=yi; BG.curM=mi; localStorage.setItem('budget_curY',yi); localStorage.setItem('budget_curM',mi); bgtRender(); if(window.innerWidth<=768){ bgtCloseSidebar(); } }
 function bgtSwitchCat(k){ BG.curCat=k; bgtRenderChips(); bgtRenderItems(); const dd=document.getElementById('bgtACDropdown'); if(dd) dd.style.display='none'; }
 function bgtSwitchInc(k){ BG.curInc=k; bgtRenderChips(); bgtRenderIncList(); const dd=document.getElementById('bgtIncACDropdown'); if(dd) dd.style.display='none'; }
 function bgtSwitchSection(s){
@@ -9042,6 +9042,7 @@ function bgtRenderLockBanner() {
   }
   // ── توقع الشهر الجاي: يظهر لو الشهر فارغ وفيه شهر سابق عنده بيانات ──
   bgtRenderPredictionBanner();
+  try { bgtRenderCloseDueBanner(); } catch(e) {}
 }
 
 function bgtRenderPredictionBanner() {
@@ -9240,20 +9241,84 @@ function bgtLockGuard() {
   return false;
 }
 
-// قفل الشهور السابقة تلقائياً لما تختار شهر جديد
-function bgtAutoLockPrevious(newYi, newMi) {
-  BG.years.forEach((y, yi) => {
-    y.months.forEach((m, mi) => {
-      // إذا الشهر أقدم من الشهر المختار، اقفله
-      const isOlder = (yi < newYi) || (yi === newYi && mi < newMi);
-      if (isOlder && m.closed === undefined) {
-        // لو الشهر فيه بيانات، اقفله
-        const hasData = (m.items && m.items.length > 0) || (m.incomeSources && m.incomeSources.length > 0) || (m.income && m.income > 0);
-        if (hasData) { m.closed = true; if (m.lockedCertsReturn === undefined) m.lockedCertsReturn = bgtGetCertsReturn(y.name, _bgtCalMonthIdx(m)); if (m.lockedDebtsMonthly === undefined && m._autoDebts !== undefined) m.lockedDebtsMonthly = m._autoDebts; if (m.lockedPointsReturn === undefined) m.lockedPointsReturn = bgtGetVisaPointsTotal(); }
-      }
-    });
-  });
-  bgtSave();
+// ═══ قفل الشهر: بيتقفل بس لما المستخدم يوافق (بعد المراجعة) — مش تلقائي بمجرد التنقل ═══
+function bgtAutoLockPrevious() { /* اتلغى: القفل بقى بطلب المستخدم بعد مراجعة الشهر */ }
+
+function _bgtMonthYM(y, m) {
+  const yn = parseInt((_normDigits(String(y.name)).match(/\d{4}/) || [])[0]);
+  return isNaN(yn) ? null : yn * 12 + _bgtCalMonthIdx(m);
+}
+function _bgtMonthHasData(m) {
+  return (m.items && m.items.length > 0) || (m.incomeSources && m.incomeSources.length > 0) || (m.income && m.income > 0);
+}
+// شهور خلصت (النهاردة أول يوم في شهر بعدها أو بعده) ولسه مفتوحة وفيها بيانات — الأقدم الأول
+function _bgtDueToClose() {
+  const now = new Date(), nowYM = now.getFullYear() * 12 + now.getMonth(), list = [];
+  BG.years.forEach((y, yi) => y.months.forEach((m, mi) => {
+    const ym = _bgtMonthYM(y, m);
+    if (ym !== null && ym < nowYM && !m.closed && _bgtMonthHasData(m)) list.push({ yi, mi, ym, y, m });
+  }));
+  return list.sort((a, b) => a.ym - b.ym);
+}
+function bgtLockMonthAt(yi, mi) {
+  const y = BG.years[yi], m = y && y.months[mi]; if (!m) return;
+  m.closed = true; m._userLocked = true;
+  m.lockedCertsReturn = bgtGetCertsReturn(y.name, _bgtCalMonthIdx(m));
+  m.lockedDebtsMonthly = m._autoDebts || 0;
+  m.lockedPointsReturn = bgtGetVisaPointsTotal();
+  bgtSave(); bgtRender();
+  toast('🔒 تم قفل ' + m.name + ' ' + y.name + ' — عائد الشهادات ' + bgtFmt(m.lockedCertsReturn) + ' ج');
+  setTimeout(() => showExportReminder(null, m.name), 700);
+}
+function bgtCloseDueLockCurrent() {
+  const m = bgtCurM(); if (!m) return;
+  if (!confirm('راجعت ' + m.name + '؟ هتقفله وتثبّت عائد الشهادات والأقساط فيه.')) return;
+  bgtLockMonthAt(BG.curY, BG.curM);
+}
+// شريط جوه الشهر المنتهي: "راجعه ثم اقفله"
+function bgtRenderCloseDueBanner() {
+  const old = document.getElementById('bgtCloseDueBanner'); if (old) old.remove();
+  const m = bgtCurM(), y = bgtCurY(); if (!m || !y || m.closed) return;
+  if (!_bgtDueToClose().some(d => d.yi === BG.curY && d.mi === BG.curM)) return;
+  const anchor = document.getElementById('bgtLockBanner'); if (!anchor || !anchor.parentNode) return;
+  const el = document.createElement('div');
+  el.id = 'bgtCloseDueBanner';
+  el.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:8px 0;padding:10px 14px;border-radius:12px;background:rgba(217,119,6,0.12);border:1px solid rgba(217,119,6,0.4);font-size:0.8rem;font-weight:700;color:var(--text)';
+  el.innerHTML = '<span style="flex:1;min-width:180px;line-height:1.6">📅 ' + esc(m.name) + ' انتهى — راجع أرقامه، ولما تتأكد اقفله.</span><button type="button" onclick="bgtCloseDueLockCurrent()" style="padding:7px 14px;border:none;border-radius:9px;background:var(--accent);color:#fff;font-weight:800;font-family:inherit;cursor:pointer">🔒 قفل الشهر</button>';
+  anchor.parentNode.insertBefore(el, anchor.nextSibling);
+}
+// نافذة سؤال: أول ما يدخل شهر جديد، تسأل المستخدم يراجع الشهر اللي فات ويقفله
+function bgtMaybeAskClose() {
+  if (document.getElementById('bgtCloseDueModal')) return;
+  const now = new Date(), nowKey = now.getFullYear() + '-' + (now.getMonth() + 1);
+  const due = _bgtDueToClose().filter(d => d.m._closeAskedMonth !== nowKey);
+  if (!due.length) return;
+  const d = due[0], more = due.length - 1;
+  const ov = document.createElement('div');
+  ov.id = 'bgtCloseDueModal';
+  ov.style.cssText = 'position:fixed;inset:0;z-index:5000;background:rgba(0,0,0,0.5);display:flex;align-items:center;justify-content:center;padding:16px';
+  ov.innerHTML = '<div style="background:var(--surface);color:var(--text);border-radius:16px;padding:20px;max-width:380px;width:100%;box-shadow:0 20px 50px rgba(0,0,0,0.35);line-height:1.7">'
+    + '<div style="font-size:1.05rem;font-weight:800;margin-bottom:8px">📅 دخلنا شهر جديد</div>'
+    + '<div style="font-size:0.88rem;color:var(--text2);margin-bottom:16px">ميزانية <b>' + esc(d.m.name) + ' ' + esc(d.y.name) + '</b> لسه مفتوحة' + (more > 0 ? ' (و' + more + ' شهر تاني كمان)' : '') + '. تحب تراجعها وتقفلها دلوقتي؟</div>'
+    + '<div style="display:flex;flex-direction:column;gap:8px">'
+    + '<button id="bgtCDReview" style="padding:11px;border:none;border-radius:11px;background:var(--accent);color:#fff;font-weight:800;font-family:inherit;cursor:pointer">🔍 راجع الشهر الأول</button>'
+    + '<button id="bgtCDLock" style="padding:11px;border:1.5px solid var(--border2);border-radius:11px;background:var(--surface);color:var(--text);font-weight:800;font-family:inherit;cursor:pointer">🔒 اقفله دلوقتي</button>'
+    + '<button id="bgtCDLater" style="padding:10px;border:none;background:none;color:var(--muted);font-weight:700;font-family:inherit;cursor:pointer">لاحقًا</button>'
+    + '</div></div>';
+  document.body.appendChild(ov);
+  const close = () => ov.remove();
+  document.getElementById('bgtCDReview').onclick = () => {
+    close(); window._bgtUserNav = true; BG.curY = d.yi; BG.curM = d.mi;
+    try { localStorage.setItem('budget_curY', d.yi); localStorage.setItem('budget_curM', d.mi); } catch(e) {}
+    bgtRender();
+  };
+  document.getElementById('bgtCDLock').onclick = () => {
+    if (!confirm('هتقفل ' + d.m.name + ' وتثبّت عائد الشهادات والأقساط فيه. متأكد إنك راجعته؟')) return;
+    close(); bgtLockMonthAt(d.yi, d.mi);
+  };
+  document.getElementById('bgtCDLater').onclick = () => {
+    due.forEach(x => { x.m._closeAskedMonth = nowKey; }); bgtSave(); close();
+  };
 }
 
 // ══════════════════════════════════════════
