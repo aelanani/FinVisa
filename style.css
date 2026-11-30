@@ -4205,3 +4205,11 @@ body.nav-open #uxKbdBtn, body.nav-open #uxQuickBtn, body.nav-open .fab-add { vis
 .rem-undo-bar button { background: none; border: none; color: #93c5fd; font-weight: 800; cursor: pointer; font-family: inherit; font-size: .8rem; }
 .rem-preview { font-size: .78rem; font-weight: 800; color: var(--accent); background: rgba(37,99,235,0.07); border-radius: 8px; padding: 8px 10px; }
 .rem-tab-badge { display: inline-block; min-width: 16px; padding: 0 5px; margin-inline-start: 4px; border-radius: 999px; background: #dc2626; color: #fff; font-size: .62rem; font-weight: 800; line-height: 16px; text-align: center; }
+
+/* ═══ حركة ناعمة للشهور والسنين ═══ */
+.bgt-ms-scroll, .month-nav-scroll { scroll-behavior: smooth; }
+.bgt-ms-pill, .bgt-ms-year, .month-pill, .month-nav-pill { transition: background .25s ease, color .25s ease, border-color .25s ease, box-shadow .25s ease, transform .2s ease; }
+.bgt-ms-pill:active, .bgt-ms-year:active { transform: scale(.95); }
+.bgt-ms-arrow { transition: opacity .2s ease, transform .15s ease; }
+.bgt-ms-arrow:active:not(:disabled) { transform: scale(.9); }
+@media (prefers-reduced-motion: reduce) { .bgt-ms-scroll, .month-nav-scroll { scroll-behavior: auto; } }

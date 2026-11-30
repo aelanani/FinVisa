@@ -5441,17 +5441,23 @@ function renderMonthNav() {
   // شريط الفيزا
   const scroll = document.getElementById('monthNavScroll');
   if (scroll) {
+    const _pl = scroll.scrollLeft, _had = !!scroll.firstChild;
     scroll.innerHTML = pills;
-    const active = scroll.querySelector('.active');
-    if (active) active.scrollIntoView({block:'nearest', inline:'center'});
+    _vxCenterActive(scroll, scroll.querySelector('.active'), _had ? _pl : null);
   }
+}
+function _vxSwapVisa(dir) {
+  const pg = document.getElementById('page-visa');
+  if (pg && pg.classList.contains('active')) _vxSwapAnim([...pg.children].filter(x => x.id !== 'monthNavBar'), dir);
 }
 function switchMonth(key) {
   if (!state[key]) return;
+  const _dir = key > currentMonth ? 1 : -1, _same = key === currentMonth;
   currentMonth = key;
   ensureMonth();
   localStorage.setItem('activeMonth', key);
   render();
+  if (!_same) _vxSwapVisa(_dir);
 }
 function navMonth(dir) {
   const keys = Object.keys(state).filter(k => /^\d{4}-\d{2}$/.test(k)).sort();
@@ -5474,6 +5480,7 @@ function createNewMonth() {
   ensureMonth();
   localStorage.setItem('activeMonth', newKey);
   render();
+  _vxSwapVisa(1);
   toast(`✅ تم بدء شهر ${monthLabel(newKey)}`);
 }
 
@@ -6116,8 +6123,32 @@ function bgtLoadFromData(data) {
     if (!isNaN(sm) && sm>=0 && sm<(BG.years[sy].months.length||0)) BG.curM = sm;
   }
   if (BG.curY >= BG.years.length) BG.curY = Math.max(0, BG.years.length-1);
+  // فتح التطبيق = الشهر الحالي دايمًا (طول ما المستخدم لسه ماتنقلش بإيده في الجلسة دي)
+  if (!window._bgtUserNav) { try { bgtGoToToday(false); } catch(e) {} }
   if (BG.curCat !== '__all__' && !BGT_CATS.find(c=>c.k===BG.curCat)) BG.curCat = '__all__';
   if (BG.curInc !== '__all__' && !BGT_INC_CATS.find(c=>c.k===BG.curInc)) BG.curInc = '__all__';
+}
+// يودّيك للشهر الحالي (السنة الحالية + اسم الشهر). لو الشهر ناقص من السنة الموجودة بيتعمل في مكانه الصح.
+function bgtGoToToday(save) {
+  if (!BG.years || !BG.years.length || typeof AR_MONTHS === 'undefined') return false;
+  const now = new Date(), cal = now.getMonth(), yr = String(now.getFullYear());
+  const yi = BG.years.findIndex(y => String(y.name).indexOf(yr) !== -1);
+  if (yi === -1) return false;
+  const y = BG.years[yi];
+  let mi = y.months.findIndex(m => _bgtCalMonthIdx(m) === cal);
+  if (mi === -1) {
+    const ins = y.months.findIndex(m => _bgtCalMonthIdx(m) > cal);
+    const nm = _bgtBlankMonth(AR_MONTHS[cal]);
+    if (ins === -1) { y.months.push(nm); mi = y.months.length - 1; } else { y.months.splice(ins, 0, nm); mi = ins; }
+    if (save) { try { bgtSave(); } catch(e) {} }
+  }
+  BG.curY = yi; BG.curM = mi;
+  try { localStorage.setItem('budget_curY', yi); localStorage.setItem('budget_curM', mi); } catch(e) {}
+  return true;
+}
+function bgtJumpToToday() {
+  window._bgtUserNav = true;
+  if (bgtGoToToday(true)) bgtRender();
 }
 function bgtLoad() {
   try {
@@ -6471,6 +6502,26 @@ function bgtInjectAutoCertsFunds() {
     });
   });
 }
+// ═══ انتقال ناعم عند تغيير الشهر/السنة: ظهور تدريجي + انزلاق خفيف في اتجاه التنقل ═══
+function _vxSwapAnim(els, dir) {
+  try {
+    if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const rtl = getComputedStyle(document.body).direction === 'rtl';
+    const dx = (dir > 0 ? 1 : -1) * (rtl ? -16 : 16);
+    els.forEach(el => {
+      if (!el || !el.animate) return;
+      el.animate([{ opacity: 0, transform: 'translateX(' + dx + 'px)' }, { opacity: 1, transform: 'none' }],
+                 { duration: 300, easing: 'cubic-bezier(.22,.61,.36,1)' });
+    });
+  } catch (e) {}
+}
+// سكرول ناعم للعنصر النشط في شريط أفقي (مع الحفاظ على مكان السكرول قبل إعادة الرسم)
+function _vxCenterActive(sc, act, prevLeft) {
+  if (!sc || !act) return;
+  if (prevLeft != null) sc.scrollLeft = prevLeft;
+  const d = (act.getBoundingClientRect().left + act.offsetWidth / 2) - (sc.getBoundingClientRect().left + sc.offsetWidth / 2);
+  if (Math.abs(d) > 1) sc.scrollBy({ left: d, behavior: prevLeft != null ? 'smooth' : 'auto' });
+}
 function bgtRender() {
   bgtBackfillDates();
   bgtInjectAutoDebts();
@@ -6480,6 +6531,14 @@ function bgtRender() {
   if (BG.curPage==='analytics') bgtRenderAnalytics();
   // تحديث الدخل في الهيدر كلما اتغيرت الميزانية
   if (typeof updateHeaderStats === 'function') updateHeaderStats();
+  // انتقال ناعم لما الشهر/السنة تتغير (مش مع كل تعديل في البيانات)
+  const _pos = bgtMsFlat().findIndex(p => p[0] === BG.curY && p[1] === BG.curM);
+  const _pg = document.getElementById('page-budget');
+  if (window._bgtPrevPos !== undefined && window._bgtPrevPos !== _pos && _pg && _pg.classList.contains('active')) {
+    const c = _pg.querySelector('.bgt-content');
+    if (c) _vxSwapAnim([...c.children].filter(x => x.id !== 'bgtSubtabs'), _pos > window._bgtPrevPos ? 1 : -1);
+  }
+  window._bgtPrevPos = _pos;
 }
 
 // ══ شريط الشهور: تنقّل مباشر بين الشهور (بديل قائمة ☰) — بيقرا بس، مش بيكتب أي حاجة في الداتا ══
@@ -6503,11 +6562,13 @@ function bgtRenderMonthStrip() {
       '<span class="bgt-ms-name">' + esc(m.name) + (m.closed ? ' <i>🔒</i>' : '') + '</span>' +
       '<span class="bgt-ms-sub' + (over ? ' over' : '') + '">' + (empty ? '—' : Math.round(exp).toLocaleString(_numLocale())) + '</span></button>';
   }).join('');
-  const first = !el.firstChild;
-  el.innerHTML = '<div class="bgt-ms-top">' + years + '<button type="button" class="bgt-ms-manage" onclick="bgtToggleSidebar()" title="إضافة / تعديل / حذف شهور وسنين">⚙️ إدارة</button></div>' +
+  const _oldSc = el.querySelector('.bgt-ms-scroll'), _prevLeft = _oldSc ? _oldSc.scrollLeft : null, _prevYear = el._bgtYear;
+  el._bgtYear = BG.curY;
+  el.innerHTML = '<div class="bgt-ms-top">' + years + '<button type="button" class="bgt-ms-manage" style="display:inline-block;border-style:solid;color:var(--accent)" onclick="bgtJumpToToday()" title="الشهر الحالي">📍 الآن</button>' + '<button type="button" class="bgt-ms-manage" onclick="bgtToggleSidebar()" title="إضافة / تعديل / حذف شهور وسنين">⚙️ إدارة</button></div>' +
     '<div class="bgt-ms-nav">' + arrow(-1, pos <= 0) + '<div class="bgt-ms-scroll">' + pills + '</div>' + arrow(1, pos >= flat.length - 1) + '</div>';
   const sc = el.querySelector('.bgt-ms-scroll'), act = el.querySelector('.bgt-ms-pill.active');
-  if (sc && act) { const d = (act.getBoundingClientRect().left + act.offsetWidth / 2) - (sc.getBoundingClientRect().left + sc.offsetWidth / 2); sc.scrollBy({ left: d, behavior: first ? 'auto' : 'smooth' }); }
+  if (sc && _prevYear !== undefined && _prevYear !== BG.curY && sc.animate) sc.animate([{ opacity: 0.2 }, { opacity: 1 }], { duration: 260, easing: 'ease-out' });
+  _vxCenterActive(sc, act, _prevYear !== undefined && _prevYear === BG.curY ? _prevLeft : null);
 }
 (function _bgtMsCss() {
   if (document.getElementById('bgtMsCss')) return;
@@ -7342,8 +7403,8 @@ function bgtRenderAnalytics() {
 }
 
 // ── أكشنز الميزانية ──
-function bgtToggleYear(yi){ BG.curY=yi; if(BG.years[yi].months.length) BG.curM=0; localStorage.setItem('budget_curY',BG.curY); localStorage.setItem('budget_curM',BG.curM); bgtRender(); }
-function bgtSelMonth(yi,mi){ bgtAutoLockPrevious(yi,mi); BG.curY=yi; BG.curM=mi; localStorage.setItem('budget_curY',yi); localStorage.setItem('budget_curM',mi); bgtRender(); if(window.innerWidth<=768){ bgtCloseSidebar(); } }
+function bgtToggleYear(yi){ window._bgtUserNav=true; BG.curY=yi; if(BG.years[yi].months.length) BG.curM=0; localStorage.setItem('budget_curY',BG.curY); localStorage.setItem('budget_curM',BG.curM); bgtRender(); }
+function bgtSelMonth(yi,mi){ window._bgtUserNav=true; bgtAutoLockPrevious(yi,mi); BG.curY=yi; BG.curM=mi; localStorage.setItem('budget_curY',yi); localStorage.setItem('budget_curM',mi); bgtRender(); if(window.innerWidth<=768){ bgtCloseSidebar(); } }
 function bgtSwitchCat(k){ BG.curCat=k; bgtRenderChips(); bgtRenderItems(); const dd=document.getElementById('bgtACDropdown'); if(dd) dd.style.display='none'; }
 function bgtSwitchInc(k){ BG.curInc=k; bgtRenderChips(); bgtRenderIncList(); const dd=document.getElementById('bgtIncACDropdown'); if(dd) dd.style.display='none'; }
 function bgtSwitchSection(s){
@@ -7454,7 +7515,32 @@ function bgtOpenModal(type,yi){ if(type==='year'){document.getElementById('bgtMY
 function bgtOpenRM(yi,mi){ bgtPMY=yi; bgtPMI=mi; document.getElementById('bgtMRenameMInput').value=BG.years[yi].months[mi].name; document.getElementById('bgtMRenameM').classList.add('open'); document.getElementById('bgtMRenameMInput').focus(); }
 function bgtOpenRY(yi){ bgtPY=yi; document.getElementById('bgtMRenameYInput').value=BG.years[yi].name; document.getElementById('bgtMRenameY').classList.add('open'); document.getElementById('bgtMRenameYInput').focus(); }
 function bgtCloseModals(){ document.querySelectorAll('.bgt-overlay').forEach(o=>o.classList.remove('open')); bgtPY=bgtPMY=bgtPMI=null; }
-function bgtConfirmYear(){ const n=_normDigits(document.getElementById('bgtMYearInput').value.trim()); if(!n)return; BG.years.push({name:n,months:[]}); BG.curY=BG.years.length-1; BG.curM=0; bgtCloseModals(); bgtSave(); bgtRender(); }
+function _bgtBlankMonth(name){ return {name:name, incomeSources:[], income:0, items:[]}; }
+function bgtConfirmYear(){
+  const n=_normDigits(document.getElementById('bgtMYearInput').value.trim()); if(!n)return;
+  let yi = BG.years.findIndex(y => String(y.name) === n);
+  const existed = yi !== -1;
+  if (!existed) {
+    // سنة جديدة = كل الـ 12 شهر جاهزين، ومترتبة في مكانها الصح بين السنين
+    const ny = { name: n, months: AR_MONTHS.map(_bgtBlankMonth) };
+    const num = parseInt(n);
+    const ins = isNaN(num) ? -1 : BG.years.findIndex(y => { const v = parseInt(_normDigits(String(y.name))); return !isNaN(v) && v > num; });
+    if (ins === -1) { BG.years.push(ny); yi = BG.years.length - 1; }
+    else { BG.years.splice(ins, 0, ny); yi = ins; if (BG.aYear >= ins) BG.aYear++; }
+  }
+  // بعد الإضافة: نروح للشهر الحالي لو دي السنة الحالية، وإلا يناير
+  const y = BG.years[yi], now = new Date();
+  let mi = 0;
+  if (String(y.name).indexOf(String(now.getFullYear())) !== -1) {
+    const f = y.months.findIndex(m => _bgtCalMonthIdx(m) === now.getMonth());
+    if (f !== -1) mi = f;
+  }
+  BG.curY = yi; BG.curM = mi;
+  window._bgtUserNav = true;
+  try { localStorage.setItem('budget_curY', yi); localStorage.setItem('budget_curM', mi); } catch(e) {}
+  bgtCloseModals(); bgtSave(); bgtRender();
+  if (existed) { try { toast('ℹ️ السنة دي موجودة بالفعل'); } catch(e) {} }
+}
 function bgtConfirmMonth(){
   let n=_stripInvisible(document.getElementById('bgtMMonthInput').value);
   if(!n||bgtPMY===null)return;
