@@ -9322,16 +9322,6 @@ function bgtMaybeAskClose() {
 }
 
 // ══════════════════════════════════════════
-// INIT — تحميل أولي من localStorage ريثما يحضر Firebase
-// ══════════════════════════════════════════
-loadState();
-// لو فيه بيانات محلية نعرضها فوراً، وإلا ننتظر Firebase
-if (Object.keys(state).length > 0) {
-  initMonths();
-}
-bgtInit();
-
-// ══════════════════════════════════════════
 // متغيرات Firebase المشتركة
 // ══════════════════════════════════════════
 let fbSet = null;
@@ -9354,6 +9344,17 @@ let budgetDirtyBeforeReady = false;
 let localInvestVersion = 0;
 let localBudgetVersion = 0;
 let _conflictToastShownAt = 0;
+
+// ══════════════════════════════════════════
+// INIT — تحميل أولي من localStorage ريثما يحضر Firebase
+// ══════════════════════════════════════════
+loadState();
+// لو فيه بيانات محلية نعرضها فوراً، وإلا ننتظر Firebase
+if (Object.keys(state).length > 0) {
+  initMonths();
+}
+bgtInit();
+
 function _maybeWarnCrossDeviceConflict(remoteTs, localTs) {
   if (!remoteTs || remoteTs <= localTs) return;
   // منع تكرار التنبيه أكتر من مرة كل 10 ثواني
