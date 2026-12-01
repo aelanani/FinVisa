@@ -6423,7 +6423,9 @@ function bgtInjectAutoPoints() {
         const key = _bgtStateKeyForMonth(m);
         const hasVisaData = !!(key && state[key] && (state[key].visa||[]).some(v => parseNum(v.required) !== 0));
         const pointsMonthly = key ? bgtGetVisaPointsTotal(key) : 0;
-        if (m.closed && m.lockedPointsReturn === undefined && hasVisaData) {
+        // إصلاح ذاتي: شهر اتثبّت على صفر بالغلط (بالنقاط المحسوبة من الشهر الجديد) وبياناته الحقيقية لسه موجودة
+        const _zeroBug = m.closed && m.lockedPointsReturn === 0 && hasVisaData && pointsMonthly !== 0;
+        if (m.closed && (m.lockedPointsReturn === undefined || _zeroBug) && hasVisaData) {
           // شهر مقفول ولسه معندوش قيمة مثبّتة — ثبّتها من بيانات الشهر نفسه (بس لو بياناته موجودة،
           // عشان ماتتثبّتش صفر بالغلط) وخزّنها فعليًا
           m.lockedPointsReturn = pointsMonthly;
