@@ -1158,8 +1158,11 @@ function _initCertsSortTabs() {
 document.addEventListener('DOMContentLoaded', _initCertsSortTabs);
 function _initSortBtn(page) {
   const btn = document.getElementById(page + 'SortBtn');
-  if (btn) btn.textContent = SORT_LABELS[getSortMode(page)];
+  if (!btn) return;
+  if (btn.tagName === 'SELECT') { const m = getSortMode(page); btn.value = [...btn.options].some(o => o.value === m) ? m : 'default'; }
+  else btn.textContent = SORT_LABELS[getSortMode(page)];
 }
+function setVisaSort(mode) { setSortMode('visa', mode); renderVisa(); }
 document.addEventListener('DOMContentLoaded', () => { ['visa','debts'].forEach(_initSortBtn); });
 // بيرجع مصفوفة انديكسات مرتبة حسب الوضع المطلوب، من غير ما يغيّر ترتيب المصفوفة الأصلية
 // ══════════════════════════════════════════
@@ -1289,6 +1292,24 @@ function getSortedIndices(arr, mode, dayKey) {
   }
   if (mode === 'type') {
     idxs.sort((a, b) => (arr[b].secured ? 1 : 0) - (arr[a].secured ? 1 : 0));
+    return idxs;
+  }
+  // ترتيبات الفيزا: نسبة/قيمة النقاط، المديونية (المطلوب)، المتبقي، الحد، الاسم — الأعلى أو الأقل أولًا (والتعادل بالترتيب الأصلي)
+  const _vk = {
+    pct: v => parseNum(v.pointsPct),
+    pts: v => parseNum(v.required) * parseNum(v.pointsPct) / 100,
+    debt: v => parseNum(v.required),
+    rem: v => Math.max(0, parseNum(v.required) - parseNum(v.paidAmount)),
+    limit: v => parseNum(v.limit)
+  };
+  const _mm = /^(pct|pts|debt|rem|limit)(Desc|Asc)$/.exec(mode || '');
+  if (_mm) {
+    const f = _vk[_mm[1]], sgn = _mm[2] === 'Desc' ? -1 : 1;
+    idxs.sort((a, b) => (f(arr[a]) - f(arr[b])) * sgn || (a - b));
+    return idxs;
+  }
+  if (mode === 'name') {
+    idxs.sort((a, b) => String(arr[a].name || '').localeCompare(String(arr[b].name || ''), 'ar') || (a - b));
     return idxs;
   }
   if (mode === 'due' && dayKey) {
@@ -4151,6 +4172,13 @@ function _moMonths(all) {
   return { past: all ? allPast : allPast.slice(-6), future: [1, 2, 3].map(i => _moAdd(allPast[allPast.length - 1], i)), allPast };
 }
 
+// نفس ترتيب تاب الفيزا (القايمة اللي فوق) بينعكس على الشهور والعوائد
+function _moSortActive() { return getSortMode('visa') !== 'default'; }
+function _moSortedVisa(arr) {
+  arr = arr || [];
+  if (!_moSortActive()) return arr;
+  try { return getSortedIndices(arr, getSortMode('visa'), 'dueDay').map(i => arr[i]); } catch (e) { return arr; }
+}
 // نقاط الشهر ده من تبويب الفيزا بتاعه (للعرض جوه كارت الشهر)
 function _moPtsStat(k) {
   try {
@@ -4179,7 +4207,7 @@ function _moReturnsHtml(all) {
     const tot = certs + pts;
     const rows = _moRow('عوائد الشهادات والصناديق', fmt(Math.round(certs)), '', 'none') + _moRow('نقاط الفيزا والمحافظ', (pts < 0 ? '-' : '') + fmt(Math.round(Math.abs(pts))), m.closed ? '🔒 مثبّتة' : '', 'none');
     const _st = state[k];
-    const _bk = _st ? (_st.visa || []).map(v => ({ n: (v.name || '').trim(), pct: parseNum(v.pointsPct), p: parseNum(v.required) * parseNum(v.pointsPct) / 100 })).filter(x => x.pct && x.p).sort((x, y) => y.p - x.p) : [];
+    const _bk = _st ? _moSortedVisa(_st.visa).map(v => ({ n: (v.name || '').trim(), pct: parseNum(v.pointsPct), p: parseNum(v.required) * parseNum(v.pointsPct) / 100 })).filter(x => x.pct && x.p).sort((x, y) => _moSortActive() ? 0 : y.p - x.p) : [];
     const _bkRows = _bk.map(x => _moRow('🎁 ' + x.n, (x.p < 0 ? '-' : '') + fmt(Math.round(Math.abs(x.p))), x.pct + '%', 'none')).join('');
     return _moMonth(_moLabel(k), tot ? 'info' : 'mute', [['الإجمالي', fmt(Math.round(tot))], ['شهادات', fmt(Math.round(certs))], ['نقاط', (pts < 0 ? '-' : '') + fmt(Math.round(Math.abs(pts)))]], rows + (_bkRows ? '<div class="cc-sub" style="margin:8px 0;font-weight:800">النقاط حسب البطاقة</div>' + _bkRows : ''), false, k === lastKey);
     return _moMonth(_moLabel(k), tot ? 'info' : 'mute', [['الإجمالي', fmt(Math.round(tot))], ['شهادات', fmt(Math.round(certs))], ['نقاط', (pts < 0 ? '-' : '') + fmt(Math.round(Math.abs(pts)))]], rows, false, k === lastKey);
@@ -4201,7 +4229,7 @@ function _moBuildHtml(tab, all) {
       fut.push(_moMonth(_moLabel(k), 'mute', [['متوقع', fmt(Math.round(names.reduce((s2, n) => s2 + est(n), 0)))]], names.map(n => _moRow(n, fmt(Math.round(est(n))), '', 'none', true)).join(''), true));
     });
     M.past.slice().reverse().forEach(k => {
-      const cards = (state[k].visa || []).map(v => { const req = parseNum(v.required), paid = parseNum(v.paidAmount); return { n: v.name, req, paid: (v.paid && !paid) ? req : paid, pct: parseNum(v.pointsPct), pts: req * parseNum(v.pointsPct) / 100 }; }).filter(c => c.req > 0 || c.paid > 0).sort((a, b) => b.paid - a.paid);
+      const cards = _moSortedVisa(state[k].visa).map(v => { const req = parseNum(v.required), paid = parseNum(v.paidAmount); return { n: v.name, req, paid: (v.paid && !paid) ? req : paid, pct: parseNum(v.pointsPct), pts: req * parseNum(v.pointsPct) / 100 }; }).filter(c => c.req > 0 || c.paid > 0).sort((a, b) => _moSortActive() ? 0 : b.paid - a.paid);
       const paid = cards.reduce((s2, c) => s2 + c.paid, 0), req = cards.reduce((s2, c) => s2 + c.req, 0), rem = Math.max(0, req - paid);
       const rows = cards.map(c => { const st = (c.req > 0 && c.paid >= c.req) ? 'paid' : c.paid > 0 ? 'partial' : 'due'; const _sub = [c.req > 0 && st !== 'paid' ? 'من ' + fmt(c.req) : '', c.pct ? '🎁 ' + (c.pts < 0 ? '-' : '') + fmt(Math.round(Math.abs(c.pts))) + ' نقطة (' + c.pct + '%)' : ''].filter(Boolean).join(' · '); return _moRow(c.n, fmt(c.paid), _sub, st); }).join('');
       out.push(_moMonth(_moLabel(k), !cards.length ? 'mute' : rem > 0 ? 'partial' : 'paid', cards.length ? [['مسدد', fmt(Math.round(paid))], ['كروت', String(cards.length)], ['المتبقي', fmt(Math.round(rem)), rem > 0 ? 'var(--danger)' : 'var(--accent2)']].concat(_moPtsStat(k)) : [['الحالة', 'لسه مفيش سداد مسجّل']], rows, false, k === lastKey));

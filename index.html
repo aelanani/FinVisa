@@ -1157,7 +1157,7 @@ document.addEventListener('DOMContentLoaded', () => applyLanguage(APP_LANG));
           <button id="visaFilterBtn" onclick="toggleVisaFilter()" style="padding:4px 11px;border-radius:20px;border:1px solid var(--border2);background:var(--surface);color:var(--text2);font-family:'Cairo',sans-serif;font-size:0.76rem;font-weight:600;cursor:pointer;transition:all 0.2s;white-space:nowrap">🔴 عليها فلوس</button>
           <button id="visaTypeFilterBtn" onclick="cycleVisaTypeFilter()" style="padding:4px 11px;border-radius:20px;border:1px solid var(--border2);background:var(--surface);color:var(--text2);font-family:'Cairo',sans-serif;font-size:0.76rem;font-weight:600;cursor:pointer;transition:all 0.2s;white-space:nowrap">🗂 الكل</button>
           <button id="visaCollapseAllBtn" onclick="toggleVisaCollapseAll()" style="padding:4px 11px;border-radius:20px;border:1px solid var(--border2);background:var(--surface);color:var(--text2);font-family:'Cairo',sans-serif;font-size:0.76rem;font-weight:600;cursor:pointer;transition:all 0.2s;white-space:nowrap">📇 طي الكل</button>
-          <button id="visaSortBtn" onclick="cycleSortMode('visa')" style="padding:4px 11px;border-radius:20px;border:1px solid var(--border2);background:var(--surface);color:var(--text2);font-family:'Cairo',sans-serif;font-size:0.76rem;font-weight:600;cursor:pointer;transition:all 0.2s;white-space:nowrap">🗂 كما أضيفت</button>
+          <select id="visaSortBtn" onchange="setVisaSort(this.value)" title="ترتيب حسب" style="padding:4px 11px;border-radius:20px;border:1px solid var(--border2);background:var(--surface);color:var(--text2);font-family:'Cairo',sans-serif;font-size:0.76rem;font-weight:600;cursor:pointer;transition:all 0.2s;white-space:nowrap;appearance:auto;max-width:190px"><option value="default">🗂 كما أضيفت (يدوي)</option><option value="newest">🆕 أحدث إضافة</option><option value="due">📅 الأقرب استحقاقًا</option><option value="pctDesc">🎁 أعلى نسبة نقاط %</option><option value="pctAsc">🎁 أقل نسبة نقاط %</option><option value="ptsDesc">🎁 أعلى قيمة نقاط</option><option value="ptsAsc">🎁 أقل قيمة نقاط</option><option value="debtDesc">💳 أكبر مديونية (المطلوب)</option><option value="debtAsc">💳 أقل مديونية (المطلوب)</option><option value="remDesc">⏳ أكبر متبقي للسداد</option><option value="limitDesc">📏 أعلى حد للكارت</option><option value="limitAsc">📏 أقل حد للكارت</option><option value="name">🔤 الاسم</option><option value="type">🔒 نوع البطاقة</option></select>
           <button class="btn-add" onclick="addVisa()" data-i18n="common_add">+ إضافة</button>
           <button onclick="resetAllVisa()" style="padding:6px 12px;background:#fdf0ec;border:1px solid #fecaca;color:#922b18;border-radius:8px;font-family:'Cairo',sans-serif;font-size:0.78rem;font-weight:700;cursor:pointer;white-space:nowrap">🔄 تصفير الكل</button>
         </div>
@@ -1828,7 +1828,7 @@ document.addEventListener('DOMContentLoaded', () => applyLanguage(APP_LANG));
 
 <div class="toast" id="toast"></div>
 
-<script defer src="app-main.js?v=a0831b63"></script>
+<script defer src="app-main.js?v=30307056"></script>
 
 <script defer src="theme-ui.js?v=051f32d4"></script>
 
