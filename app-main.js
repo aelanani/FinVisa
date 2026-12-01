@@ -4178,6 +4178,10 @@ function _moReturnsHtml(all) {
     const pts = bgtGetEffectivePoints(m);
     const tot = certs + pts;
     const rows = _moRow('عوائد الشهادات والصناديق', fmt(Math.round(certs)), '', 'none') + _moRow('نقاط الفيزا والمحافظ', (pts < 0 ? '-' : '') + fmt(Math.round(Math.abs(pts))), m.closed ? '🔒 مثبّتة' : '', 'none');
+    const _st = state[k];
+    const _bk = _st ? (_st.visa || []).map(v => ({ n: (v.name || '').trim(), pct: parseNum(v.pointsPct), p: parseNum(v.required) * parseNum(v.pointsPct) / 100 })).filter(x => x.pct && x.p).sort((x, y) => y.p - x.p) : [];
+    const _bkRows = _bk.map(x => _moRow('🎁 ' + x.n, (x.p < 0 ? '-' : '') + fmt(Math.round(Math.abs(x.p))), x.pct + '%', 'none')).join('');
+    return _moMonth(_moLabel(k), tot ? 'info' : 'mute', [['الإجمالي', fmt(Math.round(tot))], ['شهادات', fmt(Math.round(certs))], ['نقاط', (pts < 0 ? '-' : '') + fmt(Math.round(Math.abs(pts)))]], rows + (_bkRows ? '<div class="cc-sub" style="margin:8px 0;font-weight:800">النقاط حسب البطاقة</div>' + _bkRows : ''), false, k === lastKey);
     return _moMonth(_moLabel(k), tot ? 'info' : 'mute', [['الإجمالي', fmt(Math.round(tot))], ['شهادات', fmt(Math.round(certs))], ['نقاط', (pts < 0 ? '-' : '') + fmt(Math.round(Math.abs(pts)))]], rows, false, k === lastKey);
   });
   return head + out.join('');
@@ -4197,9 +4201,9 @@ function _moBuildHtml(tab, all) {
       fut.push(_moMonth(_moLabel(k), 'mute', [['متوقع', fmt(Math.round(names.reduce((s2, n) => s2 + est(n), 0)))]], names.map(n => _moRow(n, fmt(Math.round(est(n))), '', 'none', true)).join(''), true));
     });
     M.past.slice().reverse().forEach(k => {
-      const cards = (state[k].visa || []).map(v => { const req = parseNum(v.required), paid = parseNum(v.paidAmount); return { n: v.name, req, paid: (v.paid && !paid) ? req : paid }; }).filter(c => c.req > 0 || c.paid > 0).sort((a, b) => b.paid - a.paid);
+      const cards = (state[k].visa || []).map(v => { const req = parseNum(v.required), paid = parseNum(v.paidAmount); return { n: v.name, req, paid: (v.paid && !paid) ? req : paid, pct: parseNum(v.pointsPct), pts: req * parseNum(v.pointsPct) / 100 }; }).filter(c => c.req > 0 || c.paid > 0).sort((a, b) => b.paid - a.paid);
       const paid = cards.reduce((s2, c) => s2 + c.paid, 0), req = cards.reduce((s2, c) => s2 + c.req, 0), rem = Math.max(0, req - paid);
-      const rows = cards.map(c => { const st = (c.req > 0 && c.paid >= c.req) ? 'paid' : c.paid > 0 ? 'partial' : 'due'; return _moRow(c.n, fmt(c.paid), c.req > 0 && st !== 'paid' ? 'من ' + fmt(c.req) : '', st); }).join('');
+      const rows = cards.map(c => { const st = (c.req > 0 && c.paid >= c.req) ? 'paid' : c.paid > 0 ? 'partial' : 'due'; const _sub = [c.req > 0 && st !== 'paid' ? 'من ' + fmt(c.req) : '', c.pct ? '🎁 ' + (c.pts < 0 ? '-' : '') + fmt(Math.round(Math.abs(c.pts))) + ' نقطة (' + c.pct + '%)' : ''].filter(Boolean).join(' · '); return _moRow(c.n, fmt(c.paid), _sub, st); }).join('');
       out.push(_moMonth(_moLabel(k), !cards.length ? 'mute' : rem > 0 ? 'partial' : 'paid', cards.length ? [['مسدد', fmt(Math.round(paid))], ['كروت', String(cards.length)], ['المتبقي', fmt(Math.round(rem)), rem > 0 ? 'var(--danger)' : 'var(--accent2)']].concat(_moPtsStat(k)) : [['الحالة', 'لسه مفيش سداد مسجّل']], rows, false, k === lastKey));
     });
     return out.join('') + _futHtml();
