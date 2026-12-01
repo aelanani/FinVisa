@@ -6378,8 +6378,21 @@ function bgtMonthHasAutoDebts(yi, mi) {
   // نفس السنة 2026 — شهر >= يوليو (index 6)
   return mi >= 6;
 }
-function bgtGetVisaPointsTotal() {
-  const d = getData();
+// monthKey (اختياري، "YYYY-MM"): نقاط الشهر ده بالذات من تبويب الفيزا بتاعه.
+// من غيره = الشهر المفتوح حاليًا. ⚠️ لازم يتبعت لما بنثبّت/نحسب شهر ميزانية غير المفتوح،
+// وإلا النقاط بتتحسب من فيزا الشهر الجديد (اللي اتصفّرت) وبتضيع من الشهر اللي اتقفل.
+function _bgtStateKeyForMonth(m) {
+  const yi = (BG && BG.years) ? BG.years.findIndex(y => (y.months||[]).includes(m)) : -1;
+  if (yi < 0) return undefined;
+  const yn = parseInt((_normDigits(String(BG.years[yi].name)).match(/\d{4}/) || [])[0]);
+  const mi = _bgtCalMonthIdx(m);
+  if (isNaN(yn) || mi < 0) return undefined;
+  return yn + '-' + String(mi + 1).padStart(2, '0');
+}
+function bgtGetVisaPointsTotal(monthKey) {
+  const useCur = !monthKey || monthKey === currentMonth;
+  const d = useCur ? getData() : state[monthKey];
+  if (!d) return 0;
   // لو فيه قايمة نقاط مستقلة (صفحة العروض والنقاط)، بناخد منها بس — عشان تصفير الفيزا/المحافظ ميأثرش
   if (false) { // القايمة المستقلة اتلغت — النقاط بتتحسب من الفيزا/المحافظ
     return d.offerPoints.filter(p=>p.redeemed).reduce((s,p)=>s+parseNum(p.amount),0);
@@ -6389,7 +6402,8 @@ function bgtGetVisaPointsTotal() {
     if (pct === 0) return s;
     return s + (parseNum(v.required) * pct / 100);
   }, 0);
-  const walletPts = (globalWallets||[]).reduce((s,w) => {
+  // المحافظ بيانات لايف للشهر المفتوح بس — مش بنحسبها لشهر تاني
+  const walletPts = !useCur ? 0 : (globalWallets||[]).reduce((s,w) => {
     const pct = parseNum(w.pointsPct);
     if (pct === 0 || !w.pointsRedeemed) return s;
     return s + (parseNum(w.used) * pct / 100);
@@ -6401,16 +6415,17 @@ function bgtGetEffectivePoints(m){
   return m._autoPoints || 0;
 }
 function bgtInjectAutoPoints() {
-  const pointsMonthly = bgtGetVisaPointsTotal();
   let healedAny = false;
   BG.years.forEach((y, yi) => {
     y.months.forEach((m, mi) => {
       if (bgtMonthHasAutoDebts(yi, mi)) {
-        if (m.closed && m.lockedPointsReturn === undefined) {
-          // شهر مقفول من قبل هذا الإصلاح ولسه معندوش قيمة مثبّتة للنقاط — ثبّتها الآن
-          // ⚠️ ولازم نحفظها فعليًا، وإلا القيمة دي هتفضل في الذاكرة بس وهتتحسب من جديد
-          // (بقيمة لايف مختلفة) في كل تحميل صفحة أو تحديث من Firebase — وده اللي كان بيسبب
-          // تغيّر الرقم كل مرة رغم إن الشهر مقفول
+        // نقاط كل شهر من تبويب الفيزا بتاع الشهر ده هو (مش بتاع الشهر المفتوح)
+        const key = _bgtStateKeyForMonth(m);
+        const hasVisaData = !!(key && state[key] && (state[key].visa||[]).some(v => parseNum(v.required) !== 0));
+        const pointsMonthly = key ? bgtGetVisaPointsTotal(key) : 0;
+        if (m.closed && m.lockedPointsReturn === undefined && hasVisaData) {
+          // شهر مقفول ولسه معندوش قيمة مثبّتة — ثبّتها من بيانات الشهر نفسه (بس لو بياناته موجودة،
+          // عشان ماتتثبّتش صفر بالغلط) وخزّنها فعليًا
           m.lockedPointsReturn = pointsMonthly;
           healedAny = true;
         }
@@ -7248,7 +7263,9 @@ function bgtRenderSummary() {
   const autoPoints = bgtGetEffectivePoints(m);
   let autoPointsHtml = '';
   {
-    const d = getData();
+    const _ptKey = _bgtStateKeyForMonth(m);
+    const _ptCur = !_ptKey || _ptKey === currentMonth;
+    const d = (_ptCur ? getData() : state[_ptKey]) || { visa: [] };
     const pointGroups = [];
     if (false) { // القايمة المستقلة اتلغت — النقاط بتتحسب من الفيزا/المحافظ
       // القايمة المستقلة (صفحة العروض والنقاط) — لو موجودة، بناخد التفصيل منها هي عشان يتطابق مع الرقم المحقون فعليًا
@@ -7265,7 +7282,7 @@ function bgtRenderSummary() {
         if (found) { found.amt += amt; found.count++; if (name.length > found.canonical.length) found.canonical = name; }
         else pointGroups.push({ canonical: name, amt, count: 1, redeemed: !!v.pointsRedeemed });
       });
-      (globalWallets||[]).filter(w=>parseNum(w.pointsPct)!==0).forEach(w => {
+      (_ptCur ? (globalWallets||[]) : []).filter(w=>parseNum(w.pointsPct)!==0).forEach(w => {
         const name = (w.name||'محفظة').trim();
         const amt = parseNum(w.used) * parseNum(w.pointsPct) / 100;
         const found = pointGroups.find(g => _bgtFuzzySame(g.canonical, name) && g.redeemed === !!w.pointsRedeemed);
@@ -9211,7 +9228,7 @@ function bgtManualLockMonth() {
   m._userLocked = true; // قفل يدوي صريح — العائد هيفضل ثابت للأبد حتى لو اتحدثت بيانات الصناديق بعد كده
   m.lockedCertsReturn = bgtGetCertsReturn();
   m.lockedDebtsMonthly = m._autoDebts || 0;
-  m.lockedPointsReturn = bgtGetVisaPointsTotal();
+  m.lockedPointsReturn = bgtGetVisaPointsTotal(_bgtStateKeyForMonth(m));
   bgtSave();
   // نبقى في نفس الشهر ولا ننتقل للشهر الجديد
   bgtRender();
@@ -9265,7 +9282,7 @@ function bgtLockMonthAt(yi, mi) {
   m.closed = true; m._userLocked = true;
   m.lockedCertsReturn = bgtGetCertsReturn(y.name, _bgtCalMonthIdx(m));
   m.lockedDebtsMonthly = m._autoDebts || 0;
-  m.lockedPointsReturn = bgtGetVisaPointsTotal();
+  m.lockedPointsReturn = bgtGetVisaPointsTotal(_bgtStateKeyForMonth(m));
   bgtSave(); bgtRender();
   toast('🔒 تم قفل ' + m.name + ' ' + y.name + ' — عائد الشهادات ' + bgtFmt(m.lockedCertsReturn) + ' ج');
   setTimeout(() => showExportReminder(null, m.name), 700);
