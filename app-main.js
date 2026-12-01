@@ -4150,7 +4150,40 @@ function _moMonths(all) {
   if (!allPast.length) return { past: [], future: [], allPast };
   return { past: all ? allPast : allPast.slice(-6), future: [1, 2, 3].map(i => _moAdd(allPast[allPast.length - 1], i)), allPast };
 }
+
+// نقاط الشهر ده من تبويب الفيزا بتاعه (للعرض جوه كارت الشهر)
+function _moPtsStat(k) {
+  try {
+    const p = bgtGetVisaPointsTotal(k);
+    if (!p) return [];
+    return [['نقاط', (p < 0 ? '-' : '') + fmt(Math.round(Math.abs(p))), p < 0 ? 'var(--danger)' : 'var(--accent2)']];
+  } catch (e) { return []; }
+}
+// شهر الميزانية المقابل لمفتاح "YYYY-MM"
+function _moBgtMonth(k) {
+  try {
+    const yn = parseInt(k.slice(0, 4)), mi = parseInt(k.slice(5)) - 1;
+    const y = (BG.years || []).find(y => parseInt((_normDigits(String(y.name)).match(/\d{4}/) || [])[0]) === yn);
+    return y ? (y.months || []).find(m => _bgtCalMonthIdx(m) === mi) : null;
+  } catch (e) { return null; }
+}
+function _moReturnsHtml(all) {
+  const M = _moMonths(all); if (!M.past.length) return '<div class="cc-sub">لسه مفيش شهور.</div>';
+  const lastKey = M.allPast[M.allPast.length - 1];
+  const head = '<button class="btn btn-secondary" style="width:100%;margin-bottom:12px" onclick="document.getElementById(\'moModal\').remove();openCertPayModal()">📆 يوم نزول عائد الشهادات</button>';
+  const out = M.past.slice().reverse().map(k => {
+    const m = _moBgtMonth(k);
+    if (!m) return _moMonth(_moLabel(k), 'mute', [['الحالة', 'مفيش بيانات ميزانية']], '', false);
+    const certs = (m.closed && m.lockedCertsReturn !== undefined) ? m.lockedCertsReturn : (m._autoCertsReturn || 0);
+    const pts = bgtGetEffectivePoints(m);
+    const tot = certs + pts;
+    const rows = _moRow('عوائد الشهادات والصناديق', fmt(Math.round(certs)), '', 'none') + _moRow('نقاط الفيزا والمحافظ', (pts < 0 ? '-' : '') + fmt(Math.round(Math.abs(pts))), m.closed ? '🔒 مثبّتة' : '', 'none');
+    return _moMonth(_moLabel(k), tot ? 'info' : 'mute', [['الإجمالي', fmt(Math.round(tot))], ['شهادات', fmt(Math.round(certs))], ['نقاط', (pts < 0 ? '-' : '') + fmt(Math.round(Math.abs(pts)))]], rows, false, k === lastKey);
+  });
+  return head + out.join('');
+}
 function _moBuildHtml(tab, all) {
+  if (tab === 'returns') return _moReturnsHtml(all);
   const M = _moMonths(all); if (!M.past.length) return '<div class="cc-sub">لسه مفيش شهور.</div>';
   const lastKey = M.allPast[M.allPast.length - 1];
   const out = [], fut = [];
@@ -4167,7 +4200,7 @@ function _moBuildHtml(tab, all) {
       const cards = (state[k].visa || []).map(v => { const req = parseNum(v.required), paid = parseNum(v.paidAmount); return { n: v.name, req, paid: (v.paid && !paid) ? req : paid }; }).filter(c => c.req > 0 || c.paid > 0).sort((a, b) => b.paid - a.paid);
       const paid = cards.reduce((s2, c) => s2 + c.paid, 0), req = cards.reduce((s2, c) => s2 + c.req, 0), rem = Math.max(0, req - paid);
       const rows = cards.map(c => { const st = (c.req > 0 && c.paid >= c.req) ? 'paid' : c.paid > 0 ? 'partial' : 'due'; return _moRow(c.n, fmt(c.paid), c.req > 0 && st !== 'paid' ? 'من ' + fmt(c.req) : '', st); }).join('');
-      out.push(_moMonth(_moLabel(k), !cards.length ? 'mute' : rem > 0 ? 'partial' : 'paid', cards.length ? [['مسدد', fmt(Math.round(paid))], ['كروت', String(cards.length)], ['المتبقي', fmt(Math.round(rem)), rem > 0 ? 'var(--danger)' : 'var(--accent2)']] : [['الحالة', 'لسه مفيش سداد مسجّل']], rows, false, k === lastKey));
+      out.push(_moMonth(_moLabel(k), !cards.length ? 'mute' : rem > 0 ? 'partial' : 'paid', cards.length ? [['مسدد', fmt(Math.round(paid))], ['كروت', String(cards.length)], ['المتبقي', fmt(Math.round(rem)), rem > 0 ? 'var(--danger)' : 'var(--accent2)']].concat(_moPtsStat(k)) : [['الحالة', 'لسه مفيش سداد مسجّل']], rows, false, k === lastKey));
     });
     return out.join('') + _futHtml();
   }
@@ -4211,7 +4244,7 @@ window.monthsOverviewOpen = function (tab, all) {
   tab = tab || 'visa';
   const old = document.getElementById('moModal'); if (old) old.remove();
   const w = document.createElement('div'); w.id = 'moModal'; w.className = 'modal-overlay open';
-  const tabs = [['visa', '💳 الفيزا'], ['wallets', '👛 المحافظ'], ['debts', '📄 المديونيات']];
+  const tabs = [['visa', '💳 الفيزا'], ['wallets', '👛 المحافظ'], ['debts', '📄 المديونيات'], ['returns', '💰 العوائد']];
   w.innerHTML = '<div class="modal-box" dir="rtl" style="max-width:560px;max-height:90vh;overflow:auto">' +
     '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"><div class="modal-title" style="margin:0">📅 كل الشهور</div><button id="moClose" class="hdr-dropdown-close">✕</button></div>' +
     '<div class="bgt-subtabs">' + tabs.map(t => '<button class="bgt-subtab' + (t[0] === tab ? ' active' : '') + '" data-t="' + t[0] + '">' + t[1] + '</button>').join('') + '</div>' +
@@ -4236,7 +4269,7 @@ window._hdrExtraBtn = function (id, title, svg, text, fn) {
 };
 (function _moBtn() {
   let n = 0; const iv = setInterval(() => {
-    if (window._hdrExtraBtn('moBtn', 'كل الشهور', '<rect x="3" y="4.5" width="18" height="16" rx="3"/><path d="M8 2.5v4M16 2.5v4M3 10h18M8 14h3M13 14h3M8 17.5h3"/>', 'الشهور', () => window.monthsOverviewOpen('visa', false)) || ++n > 40) clearInterval(iv);
+    if (window._hdrExtraBtn('moBtn', 'كل الشهور', '<rect x="3" y="4.5" width="18" height="16" rx="3"/><path d="M8 2.5v4M16 2.5v4M3 10h18M8 14h3M13 14h3M8 17.5h3"/>', 'الشهور والعوائد', () => window.monthsOverviewOpen('visa', false)) || ++n > 40) clearInterval(iv);
   }, 500);
 })();
 
@@ -9888,3 +9921,6 @@ function _doPageInitFull() {
     }
   }
 }
+
+// الهيدر: شلنا زر "ملخص"، وزر "عوائد" اندمج جوه "الشهور والعوائد"
+(function () { const st = document.createElement('style'); st.textContent = '#glanceDropWrap, #certPayBtn { display: none !important; }'; (document.head || document.documentElement).appendChild(st); })();
