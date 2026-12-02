@@ -19,7 +19,7 @@ let state = {};
 let currentMonth = '';
 let certFilter = 'all';
 // حالة فتح/طي الكروت المضغوطة لكل تبويب (بيانات إضافية تظهر بالضغط)
-const certOpenSet = new Set(), fundOpenSet = new Set(), debtOpenSet = new Set(), offerOpenSet = new Set(), visaOpenSet = new Set();
+const certOpenSet = new Set(), fundOpenSet = new Set(), debtOpenSet = new Set(), offerOpenSet = new Set(), visaOpenSet = new Set(), visaMoreOpenSet = new Set();
 function toggleCertCard(i, ev) { if (ev) ev.stopPropagation(); certOpenSet.has(i) ? certOpenSet.delete(i) : certOpenSet.add(i); renderCerts(); }
 function toggleFundCard(i, ev) { if (ev) ev.stopPropagation(); fundOpenSet.has(i) ? fundOpenSet.delete(i) : fundOpenSet.add(i); renderFunds(); }
 function toggleDebtCard(i, ev) { if (ev) ev.stopPropagation(); debtOpenSet.has(i) ? debtOpenSet.delete(i) : debtOpenSet.add(i); renderDebts(); }
@@ -1346,6 +1346,7 @@ function _fmtEntryStamp(e) {
   const disp = `${parts[2]}/${parts[1]}/${parts[0]}`;
   return e.time ? `${wd} · ${disp} · ${e.time}` : `${wd} · ${disp}`;
 }
+function _visaMoreToggle(i, open) { if (open) visaMoreOpenSet.add(i); else visaMoreOpenSet.delete(i); }
 function renderVisa() {
   const d = getData();
   const search = (document.getElementById('visaSearch')?.value || '').toLowerCase();
@@ -1413,6 +1414,16 @@ function renderVisa() {
     }
 
     const limit = parseNum(row.limit);
+    // ── دورة الكارت (من يوم X إلى يوم Y): هل إحنا جواها وباقي كام يوم ──
+    let cycleBadgeHtml = '';
+    const _cf = parseInt(row.cycleFrom), _ct = parseInt(row.cycleTo);
+    if (_cf && _ct) {
+      const inCycle = _cf <= _ct ? (_todayDayNum >= _cf && _todayDayNum <= _ct) : (_todayDayNum >= _cf || _todayDayNum <= _ct);
+      let txt = '🔄 دورة ' + _cf + '←' + _ct;
+      if (inCycle) { const left = _ct >= _todayDayNum ? _ct - _todayDayNum : _ct - _todayDayNum + _daysInMonthNum; txt += left === 0 ? ' · بتخلص النهاردة' : ' · باقي ' + left + ' يوم'; }
+      else txt += ' · خارج الدورة';
+      cycleBadgeHtml = ` · <span style="display:inline-block;white-space:nowrap;color:${inCycle?'var(--accent2)':'var(--muted)'};font-weight:700">${txt}</span>`;
+    }
 
     const hasImgs = row.imgFront || row.imgBack;
 
@@ -1427,7 +1438,7 @@ function renderVisa() {
         <input type="checkbox" id="visa-sel-head-${origIdx}" ${selectedVisaCards.has(origIdx)?'checked':''} onclick="event.stopPropagation()" onchange="toggleVisaCardSelect(${origIdx})" style="width:18px;height:18px;accent-color:var(--danger);cursor:pointer;flex-shrink:0;margin-left:8px;margin-top:2px" title="تحديد للمقارنة">
         ${_bankBadge(row.name)}<div class="cc-head-main">
           <div class="cc-title">${esc(row.name) || 'بطاقة بدون اسم'}</div>
-          <div class="cc-sub">${statusBadge}${row.secured ? ' · <span style="color:var(--accent2);font-weight:700">🔒 مضمونة</span>' : ' · <span style="color:var(--accent3);font-weight:700">🔓 غير مضمونة</span>'}${dueBadgeHtml}</div>
+          <div class="cc-sub">${statusBadge}${row.secured ? ' · <span style="color:var(--accent2);font-weight:700">🔒 مضمونة</span>' : ' · <span style="color:var(--accent3);font-weight:700">🔓 غير مضمونة</span>'}${dueBadgeHtml}${cycleBadgeHtml}</div>
           <div class="cc-stats">
             <span class="cc-stat">المطلوب: <b>${fmt(req)}</b></span>
             <span class="cc-stat">المتبقي: <b style="color:${rem>0?'var(--danger)':'var(--accent2)'}">${fmt(rem)}</b></span>
@@ -1456,9 +1467,16 @@ function renderVisa() {
             <input class="cell-input wide" value="${esc(row.name)}" placeholder="اسم البطاقة" onchange="updateVisa(${origIdx},'name',this.value)" style="flex:1;font-weight:800">
             <button onclick="openImgModal(${origIdx})" style="flex-shrink:0;width:34px;height:34px;border-radius:8px;border:1px solid ${hasImgs?'var(--accent3)':'var(--border2)'};background:${hasImgs?'rgba(217,119,6,0.1)':'var(--surface)'};color:${hasImgs?'var(--accent3)':'var(--muted)'};font-size:1rem;cursor:pointer" title="صور البطاقة">📷</button>
           </div>
-          <div class="cc-row"><span class="cc-row-label">المطلوب ج.م</span><input class="cell-input" type="number" lang="en" value="${row.required||''}" placeholder="0" inputmode="decimal" onchange="updateVisa(${origIdx},'required',this.value)" style="font-weight:700"></div>
-          <div class="cc-row"><span class="cc-row-label">الحد الأقصى (Limit)</span><input class="cell-input" type="number" lang="en" value="${row.limit||''}" placeholder="مثال: 200000" inputmode="decimal" onchange="updateVisa(${origIdx},'limit',this.value)" style="font-weight:700"></div>
-          <div class="cc-row"><span class="cc-row-label">يوم السداد</span><input class="cell-input" type="number" lang="en" value="${row.dueDay||''}" placeholder="يوم" onchange="updateVisa(${origIdx},'dueDay',this.value)" style="max-width:80px"></div>
+          <div class="vc-grid">
+            <label class="vc-f"><span>المطلوب ج.م</span><input class="cell-input" type="number" lang="en" value="${row.required||''}" placeholder="0" inputmode="decimal" onchange="updateVisa(${origIdx},'required',this.value)" style="font-weight:700"></label>
+            <label class="vc-f"><span>الحد الأقصى (Limit)</span><input class="cell-input" type="number" lang="en" value="${row.limit||''}" placeholder="مثال: 200000" inputmode="decimal" onchange="updateVisa(${origIdx},'limit',this.value)" style="font-weight:700"></label>
+            <label class="vc-f"><span>📅 يوم السداد</span><input class="cell-input" type="number" lang="en" min="1" max="31" value="${row.dueDay||''}" placeholder="يوم" onchange="updateVisa(${origIdx},'dueDay',this.value)"></label>
+            <label class="vc-f"><span>🎁 نسبة النقاط %</span><input class="cell-input" type="number" lang="en" step="0.01" value="${row.pointsPct||''}" placeholder="مثال: 0.86" inputmode="decimal" onchange="updateVisa(${origIdx},'pointsPct',this.value)" style="font-weight:700"></label>
+            <label class="vc-f"><span>🔄 دورة الكارت: من يوم</span><input class="cell-input" type="number" lang="en" min="1" max="31" value="${row.cycleFrom||''}" placeholder="مثال: 11" onchange="updateVisa(${origIdx},'cycleFrom',this.value)"></label>
+            <label class="vc-f"><span>🔄 إلى يوم</span><input class="cell-input" type="number" lang="en" min="1" max="31" value="${row.cycleTo||''}" placeholder="مثال: 27" onchange="updateVisa(${origIdx},'cycleTo',this.value)"></label>
+          </div>
+          <details class="vc-more" ${visaMoreOpenSet.has(origIdx)?'open':''} ontoggle="_visaMoreToggle(${origIdx},this.open)">
+            <summary>⚙️ إعدادات إضافية (تنبيه، تجديد، نوع البطاقة…)</summary>
           <div class="cc-row"><span class="cc-row-label">📆 السداد في الشهر القادم</span><input type="checkbox" ${row.dueNextMonth?'checked':''} onchange="updateVisa(${origIdx},'dueNextMonth',this.checked)" style="width:20px;height:20px"></div>
           <div class="cc-row"><span class="cc-row-label">🔔 التنبيه قبل السداد بـ</span>
             <select class="cell-input" onchange="updateVisa(${origIdx},'alertDays',parseInt(this.value))" style="max-width:130px">
@@ -1472,7 +1490,6 @@ function renderVisa() {
             <input class="cell-input" type="date" value="${row.expiryDate||''}" onchange="updateVisa(${origIdx},'expiryDate',this.value)" style="max-width:150px">
           </div>
           ${row.expiryDate ? `<div class="cc-row"><span class="cc-row-label">💰 مصاريف التجديد السنوية</span><input class="cell-input" type="number" lang="en" value="${row.renewFee||''}" placeholder="مثال: 5000" inputmode="decimal" onchange="updateVisa(${origIdx},'renewFee',this.value)" style="max-width:110px;font-weight:700"></div>` : ''}
-          <div class="cc-row"><span class="cc-row-label">🎁 نسبة النقاط %</span><input class="cell-input" type="number" lang="en" step="0.1" value="${row.pointsPct||''}" placeholder="مثال: 1.5" inputmode="decimal" onchange="updateVisa(${origIdx},'pointsPct',this.value)" style="max-width:90px;font-weight:700"></div>
           ${parseNum(row.pointsPct) !== 0 ? `<div class="cc-row"><span class="cc-row-label">استفدت من النقاط؟</span><label style="display:flex;align-items:center;gap:6px;cursor:pointer"><input type="checkbox" ${row.pointsRedeemed?'checked':''} onchange="updateVisa(${origIdx},'pointsRedeemed',this.checked)" style="width:18px;height:18px;accent-color:var(--accent2);cursor:pointer"><span style="font-size:0.8rem;font-weight:700;color:${row.pointsRedeemed?'var(--accent2)':'var(--muted)'}">${row.pointsRedeemed?'✅ اتحصلت':'⏳ لسه'}</span></label></div>` : ''}
           <div class="cc-row"><span class="cc-row-label">نوع البطاقة</span>
             <select class="cell-input" onchange="updateVisa(${origIdx},'secured',this.value==='1')" style="max-width:150px;font-weight:700">
@@ -1480,6 +1497,7 @@ function renderVisa() {
               <option value="1" ${row.secured?'selected':''}>🔒 مضمونة (Secured)</option>
             </select>
           </div>
+          </details>
           <div class="visa-pay-section2">
             <div class="visa-pay-head2">
               <span class="visa-pay-title">💵 حركات السداد: <b>${fmt(paid)}</b> ج.م</span>
@@ -2389,7 +2407,83 @@ function walletMenuAct(i, act) {
 }
 document.addEventListener('keydown', e => { if (e.key === 'Escape') walletMenuClose(); });
 
+
+// ══════════════════════════════════════════
+// 💹 محفظة البورصة — إيداعات الشهر + قيمة المحفظة آخر الشهر → ربح/خسارة شهري
+//   ربح الشهر = قيمة آخر الشهر − قيمة أول الشهر (= قيمة آخر الشهر اللي قبله) − صافي الإيداعات
+//   (الإيداع بالموجب، والسحب بالسالب). بتتخزن في state.__stock["YYYY-MM"] وبتتزامن وبتتصدّر مع النسخة الاحتياطية.
+// ══════════════════════════════════════════
+let _stockMonth = null;
+function _stockStore() { if (!state.__stock || typeof state.__stock !== 'object') state.__stock = {}; return state.__stock; }
+function _stockKeys() {
+  const st = _stockStore(); const ks = new Set(Object.keys(st).filter(k => /^\d{4}-\d{2}$/.test(k)));
+  if (_stockMonth) ks.add(_stockMonth);
+  return [...ks].sort();
+}
+function _stockEnd(k) { const r = _stockStore()[k]; return (r && r.end !== undefined && r.end !== '' && r.end !== null) ? parseNum(r.end) : null; }
+function _stockDeps(k) { const r = _stockStore()[k]; return (r && Array.isArray(r.dep)) ? r.dep : []; }
+function _stockCalc(k) {
+  const st = _stockStore();
+  const prevKeys = Object.keys(st).filter(x => /^\d{4}-\d{2}$/.test(x) && x < k && _stockEnd(x) !== null).sort();
+  const start = prevKeys.length ? _stockEnd(prevKeys[prevKeys.length - 1]) : 0;
+  const dep = _stockDeps(k).reduce((a, d) => a + parseNum(d.amt), 0);
+  const end = _stockEnd(k);
+  const base = start + dep;
+  const pl = end === null ? null : end - base;
+  return { start, dep, end, pl, pct: (pl !== null && base > 0) ? pl / base * 100 : null };
+}
+function _stockMonthLabel(k) { const [y, m] = k.split('-'); return (typeof ARABIC_MONTHS !== 'undefined' ? ARABIC_MONTHS[parseInt(m) - 1] : m) + ' ' + y; }
+function _stockShift(k, d) { let [y, m] = k.split('-').map(Number); m += d; while (m > 12) { m -= 12; y++; } while (m < 1) { m += 12; y--; } return y + '-' + String(m).padStart(2, '0'); }
+function stockNav(d) { _stockMonth = _stockShift(_stockMonth || currentMonth, d); renderStock(); }
+function stockAddDep(sign) {
+  const k = _stockMonth || currentMonth;
+  const a = document.getElementById('stockAmt'), n = document.getElementById('stockNote');
+  const v = parseNum(a && a.value); if (!v) { toast('اكتب المبلغ'); return; }
+  const st = _stockStore(); if (!st[k]) st[k] = { dep: [], end: '' }; if (!Array.isArray(st[k].dep)) st[k].dep = [];
+  const stamp = _nowStamp();
+  st[k].dep.push({ amt: sign * Math.abs(v), note: (n && n.value || '').trim(), date: stamp.date });
+  autoSave(); renderStock(); toast(sign > 0 ? '✅ تم تسجيل الإيداع' : '✅ تم تسجيل السحب');
+}
+function stockDelDep(i) {
+  const k = _stockMonth || currentMonth, r = _stockStore()[k]; if (!r || !r.dep) return;
+  r.dep.splice(i, 1); autoSave(); renderStock();
+}
+function stockSetEnd(val) {
+  const k = _stockMonth || currentMonth, st = _stockStore(); if (!st[k]) st[k] = { dep: [], end: '' };
+  st[k].end = String(val).trim() === '' ? '' : String(parseNum(val)); autoSave(); renderStock();
+}
+function _stockMoney(n, plus) { const a = Math.abs(n); return (n < 0 ? '-' : (plus && n > 0 ? '+' : '')) + fmt(Math.round(a * 100) / 100); }
+function renderStock() {
+  const grid = document.getElementById('walletsGrid'); if (!grid) return;
+  if (!_stockMonth) _stockMonth = currentMonth;
+  let card = document.getElementById('stockCard');
+  if (!card) { card = document.createElement('div'); card.id = 'stockCard'; card.className = 'stock-card'; const sum = document.getElementById('walletsSummary'); grid.parentNode.insertBefore(card, sum || grid); }
+  const k = _stockMonth, c = _stockCalc(k), deps = _stockDeps(k);
+  const col = v => v === null ? 'var(--muted)' : v >= 0 ? 'var(--accent2)' : 'var(--danger)';
+  const hist = _stockKeys().slice().reverse().map(x => {
+    const h = _stockCalc(x); if (h.end === null && !h.dep) return '';
+    return '<tr' + (x === k ? ' class="cur"' : '') + ' onclick="_stockMonth=\'' + x + '\';renderStock()"><td>' + _stockMonthLabel(x) + '</td><td>' + fmt(Math.round(h.start)) + '</td><td>' + _stockMoney(h.dep, true) + '</td><td>' + (h.end === null ? '—' : fmt(Math.round(h.end))) + '</td><td style="color:' + col(h.pl) + ';font-weight:800">' + (h.pl === null ? '—' : _stockMoney(h.pl, true) + (h.pct !== null ? ' <small>(' + (h.pct >= 0 ? '+' : '') + h.pct.toFixed(1) + '%)</small>' : '')) + '</td></tr>';
+  }).join('');
+  const allK = _stockKeys(); let totPL = 0, totDep = 0, lastEnd = null;
+  allK.forEach(x => { const h = _stockCalc(x); if (h.pl !== null) totPL += h.pl; totDep += h.dep; if (h.end !== null) lastEnd = h.end; });
+  card.innerHTML =
+    '<div class="stock-head"><div class="stock-title">💹 محفظة البورصة</div>' +
+    '<div class="stock-nav"><button type="button" onclick="stockNav(-1)" aria-label="الشهر السابق">›</button><b>' + _stockMonthLabel(k) + '</b><button type="button" onclick="stockNav(1)" aria-label="الشهر التالي">‹</button></div></div>' +
+    '<div class="stock-tiles">' +
+      '<div class="stock-tile"><span>أول الشهر</span><b>' + fmt(Math.round(c.start)) + '</b></div>' +
+      '<div class="stock-tile"><span>صافي الإيداعات</span><b>' + _stockMoney(c.dep, true) + '</b></div>' +
+      '<div class="stock-tile stock-pl" style="--c:' + col(c.pl) + '"><span>' + (c.pl === null ? 'ربح/خسارة الشهر' : c.pl >= 0 ? '📈 ربح الشهر' : '📉 خسارة الشهر') + '</span><b>' + (c.pl === null ? 'اكتب قيمة آخر الشهر' : _stockMoney(c.pl, true) + (c.pct !== null ? ' <small>(' + (c.pct >= 0 ? '+' : '') + c.pct.toFixed(1) + '%)</small>' : '')) + '</b></div>' +
+    '</div>' +
+    '<div class="stock-form"><label class="stock-f"><span>💰 قيمة المحفظة آخر الشهر</span><input class="cell-input" type="number" lang="en" inputmode="decimal" value="' + (c.end === null ? '' : c.end) + '" placeholder="مثال: 120000" onchange="stockSetEnd(this.value)"></label></div>' +
+    '<div class="stock-form"><label class="stock-f" style="flex:1 1 130px"><span>مبلغ داخل المحفظة</span><input id="stockAmt" class="cell-input" type="number" lang="en" inputmode="decimal" placeholder="مثال: 100000" onkeydown="if(event.key===\'Enter\')stockAddDep(1)"></label>' +
+    '<label class="stock-f" style="flex:1 1 120px"><span>البيان (اختياري)</span><input id="stockNote" class="cell-input" placeholder="مثال: إيداع من الراتب" onkeydown="if(event.key===\'Enter\')stockAddDep(1)"></label>' +
+    '<div class="stock-btns"><button type="button" class="vq-add" onclick="stockAddDep(1)">+ إيداع</button><button type="button" class="stock-wd" onclick="stockAddDep(-1)">− سحب</button></div></div>' +
+    (deps.length ? '<div class="stock-deps">' + deps.map((d, i) => '<div class="stock-dep"><span>' + (parseNum(d.amt) >= 0 ? '⬆️ إيداع' : '⬇️ سحب') + (d.note ? ' · ' + esc(d.note) : '') + '<small> · ' + esc(d.date || '') + '</small></span><b style="color:' + (parseNum(d.amt) >= 0 ? 'var(--accent2)' : 'var(--danger)') + '">' + _stockMoney(parseNum(d.amt), true) + '</b><button type="button" onclick="stockDelDep(' + i + ')" aria-label="حذف">×</button></div>').join('') + '</div>' : '') +
+    (hist ? '<div class="stock-hist"><div class="stock-hist-title">السجل الشهري <span>· إجمالي المودع ' + _stockMoney(totDep, false) + ' · إجمالي الربح/الخسارة <b style="color:' + col(totPL) + '">' + _stockMoney(totPL, true) + '</b>' + (lastEnd !== null ? ' · القيمة الحالية ' + fmt(Math.round(lastEnd)) : '') + '</span></div><div class="stock-tbl-wrap"><table class="stock-tbl"><thead><tr><th>الشهر</th><th>أول الشهر</th><th>إيداعات</th><th>آخر الشهر</th><th>ربح/خسارة</th></tr></thead><tbody>' + hist + '</tbody></table></div></div>' : '');
+}
+
 function renderWallets() {
+  try { renderStock(); } catch (e) { console.warn('stock', e); }
   const data = globalWallets;
   document.getElementById('walletsCount').textContent = data.length;
   const grid = document.getElementById('walletsGrid');
@@ -4306,7 +4400,7 @@ window._hdrExtraBtn = function (id, title, svg, text, fn) {
 })();
 
 // ── البيانات الأساسية للكروت والمديونيات (الحد الأقصى، تواريخ، إجمالي الدين…) — مستقلة عن المعاملات الشهرية ──
-const _BK_VISA_BASE = ['name','limit','dueDay','startDate','period','pointsPct','pointsRedeemed','notes','dueNextMonth'];
+const _BK_VISA_BASE = ['name','limit','dueDay','startDate','period','pointsPct','pointsRedeemed','notes','dueNextMonth','cycleFrom','cycleTo'];
 const _BK_DEBT_BASE = ['name','monthly','totalDebt','dueDay','createdAt','notes','startDate'];   // حقول ثابتة بس — المتبقي/المسدد/عدد الأقساط بتتحسب لكل شهر لوحده
 function _bkPick(o, fields) { const r = {}; fields.forEach(f => { if (o[f] !== undefined && o[f] !== '') r[f] = _bkClone(o[f]); }); return r; }
 // ترتيب الصف بين الصفوف اللي ليها نفس الاسم في نفس الشهر (عشان المديونيات المتكررة زي "سهولة" ما تتخلطش)
@@ -4501,6 +4595,7 @@ function _bkParse(text) {
   // محافظ/تذكيرات: نقبل بس العناصر اللي فعلاً كائنات
   if (wallets) wallets = wallets.filter(_bkIsObj);
   if (reminders) reminders = reminders.filter(_bkIsObj);
+  if (_bkIsObj(st.__stock)) clean.__stock = _bkClone(st.__stock);
   return { st: clean, wallets, reminders, budget: budget ? _bkClone(budget) : null, full, monthCount: okMonths.length };
 }
 
@@ -4559,6 +4654,7 @@ function importJSON(e) {
 function applyBackup(r) {
   // 1) الاستثمار (فيزا/شهادات/عروض/مديونيات/صناديق) — أي شهر موجود عندنا وناقص من الملف بيفضل زي ما هو
   Object.keys(state || {}).forEach(k => { if (_BK_MONTH_RE.test(k) && !r.st[k]) r.st[k] = state[k]; });
+  ['__stock', '__walletHist'].forEach(k => { if (state && state[k] && !r.st[k]) r.st[k] = state[k]; });
   state = r.st;
   try { restoreImages(); } catch (e) {}   // ملفات Excel بدون صور الكروت
   // 2) المحافظ والتذكيرات لازم يتظبطوا قبل saveState لأنها بتضيفهم على نسخة Firebase
@@ -6646,7 +6742,12 @@ function bgtRenderMonthStrip() {
   }).join('');
   const _oldSc = el.querySelector('.bgt-ms-scroll'), _prevLeft = _oldSc ? _oldSc.scrollLeft : null, _prevYear = el._bgtYear;
   el._bgtYear = BG.curY;
-  el.innerHTML = '<div class="bgt-ms-top">' + years + '<button type="button" class="bgt-ms-manage" style="display:inline-block;border-style:solid;color:var(--accent)" onclick="bgtJumpToToday()" title="الشهر الحالي">📍 الآن</button>' + '<button type="button" class="bgt-ms-manage" onclick="bgtToggleSidebar()" title="إضافة / تعديل / حذف شهور وسنين">⚙️ إدارة</button></div>' +
+  el.innerHTML = '<div class="bgt-ms-top">' + years + '<button type="button" class="bgt-ms-manage" style="display:inline-block;border-style:solid;color:var(--accent)" onclick="bgtJumpToToday()" title="الشهر الحالي">📍 الآن</button>' + '<span class="bgt-ms-spacer"></span><div class="bgt-ms-menuwrap"><button type="button" class="bgt-ms-act" onclick="bgtMsMenuToggle(event)" title="تعديل / حذف الشهر والسنة">⚙️ خيارات</button><div class="bgt-ms-menu" id="bgtMsMenu" style="display:none">' +
+    '<button type="button" onclick="bgtMsMenuClose();bgtOpenRM(' + BG.curY + ',' + BG.curM + ')">✏️ تعديل الشهر الحالي</button>' +
+    '<button type="button" onclick="bgtMsMenuClose();bgtDelMonth(' + BG.curY + ',' + BG.curM + ')">🗑 حذف الشهر الحالي</button>' +
+    '<button type="button" onclick="bgtMsMenuClose();bgtOpenRY(' + BG.curY + ')">✏️ تعديل السنة</button>' +
+    '<button type="button" onclick="bgtMsMenuClose();bgtDelYear(' + BG.curY + ')">🗑 حذف السنة</button></div></div>' +
+    '<button type="button" class="bgt-ms-act primary" onclick="bgtOpenModal(\'year\')" title="إضافة سنة جديدة">＋ سنة</button></div>' +
     '<div class="bgt-ms-nav">' + arrow(-1, pos <= 0) + '<div class="bgt-ms-scroll">' + pills + '</div>' + arrow(1, pos >= flat.length - 1) + '</div>';
   const sc = el.querySelector('.bgt-ms-scroll'), act = el.querySelector('.bgt-ms-pill.active');
   if (sc && _prevYear !== undefined && _prevYear !== BG.curY && sc.animate) sc.animate([{ opacity: 0.2 }, { opacity: 1 }], { duration: 260, easing: 'ease-out' });
@@ -6659,6 +6760,9 @@ function bgtRenderMonthStrip() {
   document.head.appendChild(st);
 })();
 
+function bgtMsMenuToggle(ev) { if (ev) ev.stopPropagation(); const m = document.getElementById('bgtMsMenu'); if (!m) return; const show = m.style.display === 'none'; m.style.display = show ? 'flex' : 'none'; }
+function bgtMsMenuClose() { const m = document.getElementById('bgtMsMenu'); if (m) m.style.display = 'none'; }
+document.addEventListener('click', e => { if (!e.target.closest || !e.target.closest('.bgt-ms-menuwrap')) bgtMsMenuClose(); });
 function bgtRenderSidebar() {
   // الأحدث أولًا: بنعرض بالعكس (الفهارس الأصلية yi/mi زي ما هي عشان الحفظ والتعديل ما يتأثروش)
   document.getElementById('bgtYearsList').innerHTML = BG.years.map((y,yi)=>({y,yi})).reverse().map(({y,yi})=>{
@@ -9956,3 +10060,27 @@ function _doPageInitFull() {
 
 // الهيدر: شلنا زر "ملخص"، وزر "عوائد" اندمج جوه "الشهور والعوائد"
 (function () { const st = document.createElement('style'); st.textContent = '#glanceDropWrap, #certPayBtn { display: none !important; }'; (document.head || document.documentElement).appendChild(st); })();
+
+// كارت الفيزا المفتوح: شبكة عمودين + الإعدادات الثانوية في قسم قابل للطي
+(function () { const st = document.createElement('style'); st.textContent =
+'.vc-grid,.vc-more{grid-column:1/-1}.vc-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px 10px;margin:4px 0 8px;flex:0 0 100%;width:100%;box-sizing:border-box}' +
+'.vc-f{display:flex;flex-direction:column;gap:3px;min-width:0}.vc-f>span{font-size:.72rem;font-weight:700;color:var(--muted);line-height:1.25}' +
+'.vc-f .cell-input{width:100%;max-width:none;box-sizing:border-box;padding:6px 9px;height:36px}' +
+'.vc-more{flex:0 0 100%;width:100%;box-sizing:border-box;margin:4px 0 8px;border:1px solid var(--border2);border-radius:10px;padding:0 10px;background:var(--bg)}' +
+'.vc-more>summary{cursor:pointer;font-weight:700;font-size:.78rem;color:var(--text2);padding:8px 0;list-style:none}.vc-more>summary::-webkit-details-marker{display:none}' +
+'.vc-more[open]>summary{border-bottom:1px solid var(--border);margin-bottom:6px}' +
+'#visaGrid .cc-body-inner .cc-row{margin-bottom:6px}' +
+'@media(min-width:900px){#visaGrid .cc-body-inner{max-width:560px}}';
+(document.head || document.documentElement).appendChild(st); })();
+
+// ميزانيتي: القائمة الجانبية اتشالت (الشهور فوق كفاية) — الخيارات في الشريط العلوي + إضافة سنة بس
+(function () { const st = document.createElement('style'); st.textContent =
+'#bgtSidebar,#bgtSidebarBackdrop,#bgtMobMenuBtn{display:none!important}' +
+'.bgt-app{display:block!important}.bgt-main{width:100%}' +
+'.bgt-ms-spacer{flex:1 1 auto}' +
+'.bgt-ms-act{font-family:inherit;font-size:.74rem;font-weight:800;padding:5px 12px;border-radius:999px;border:1px solid var(--border2,var(--border));background:var(--surface);color:var(--text2);cursor:pointer;white-space:nowrap;display:inline-block!important}' +
+'.bgt-ms-act.primary{background:var(--accent);border-color:var(--accent);color:#fff}' +
+'.bgt-ms-top{flex-wrap:wrap}.bgt-ms-menuwrap{position:relative}' +
+'.bgt-ms-menu{position:absolute;top:calc(100% + 6px);inset-inline-end:0;z-index:50;flex-direction:column;min-width:190px;background:var(--surface);border:1px solid var(--border2,var(--border));border-radius:12px;box-shadow:0 10px 28px rgba(0,0,0,.18);padding:6px}' +
+'.bgt-ms-menu button{font-family:inherit;font-size:.8rem;font-weight:700;text-align:start;padding:9px 10px;border:0;background:transparent;color:var(--text);border-radius:8px;cursor:pointer}.bgt-ms-menu button:hover{background:var(--bg)}';
+(document.head || document.documentElement).appendChild(st); })();
