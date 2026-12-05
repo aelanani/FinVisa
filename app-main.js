@@ -1416,7 +1416,7 @@ function onOffersReorder(displayed) {
   autoSave(); renderOffers(); toast('↕️ تم حفظ ترتيب العروض');
 }
 function _initAllCardDrag() {
-  _enableCardDrag('visaGrid', onVisaReorder); _enableCardDrag('walletsGrid', onWalletsReorder);
+  _enableCardDrag('visaGrid', onVisaReorder, { handleSel: null, gesture: '.cc-head' }); _enableCardDrag('walletsGrid', onWalletsReorder, { handleSel: null, gesture: '.wc-head' });
   const g = { gesture: '.cc-head' };
   _enableCardDrag('certsGrid', onCertsReorder, g); _enableCardDrag('fundsGrid', onFundsReorder, g);
   _enableCardDrag('debtsGrid', onDebtsReorder, g); _enableCardDrag('offersGrid', onOffersReorder, g);

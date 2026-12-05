@@ -452,3 +452,38 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
   setTimeout(boot, 400);
 })();
+
+
+// ══ قفل/فتح الأقسام بحركة ناعمة (بدل الاختفاء المفاجئ) — نفس منطق الحفظ القديم ══
+(function () {
+  window.toggleSection = function (header) {
+    const ev = window.event;
+    if (ev && ev.target && ev.target.closest && (ev.target.closest('.btn-add') || ev.target.tagName === 'BUTTON' || ev.target.tagName === 'SELECT')) return;
+    const body = header.nextElementSibling, icon = header.querySelector('.collapse-icon');
+    if (!body) return;
+    const opening = body.classList.contains('hidden');
+    const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    clearTimeout(body.__t);
+    const done = () => { body.style.transition = body.style.height = body.style.opacity = ''; body.classList.remove('sec-anim'); if (!opening) body.classList.add('hidden'); };
+    if (reduce) { body.classList.toggle('hidden', !opening); }
+    else if (opening) {
+      body.classList.remove('hidden'); body.classList.add('sec-anim');
+      const h = body.scrollHeight;
+      body.style.transition = 'none'; body.style.height = '0px'; body.style.opacity = '0';
+      void body.offsetHeight;
+      body.style.transition = 'height .32s cubic-bezier(.2,.8,.2,1), opacity .25s ease';
+      body.style.height = h + 'px'; body.style.opacity = '1';
+      body.__t = setTimeout(done, 360);
+    } else {
+      const h = body.offsetHeight;
+      body.classList.add('sec-anim');
+      body.style.transition = 'none'; body.style.height = h + 'px';
+      void body.offsetHeight;
+      body.style.transition = 'height .28s cubic-bezier(.2,.8,.2,1), opacity .2s ease';
+      body.style.height = '0px'; body.style.opacity = '0';
+      body.__t = setTimeout(done, 320);
+    }
+    if (icon) icon.classList.toggle('open', opening);
+    if (typeof saveCollapseState === 'function') saveCollapseState();
+  };
+})();

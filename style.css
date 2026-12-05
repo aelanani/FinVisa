@@ -4314,3 +4314,10 @@ body.no-select-drag { cursor: grabbing; }
 @media (prefers-reduced-motion: reduce) {
   .cc-body, .cc-chevron { transition-duration: .01s !important; }
 }
+
+/* الفيزا والمحافظ: السحب بنفس الطريقة (كليك ثم كليك ومسك) من غير أيقونة */
+#visaGrid .drag-handle, #walletsGrid .drag-handle { display: none !important; }
+/* أثناء السحب: قفل الكروت المفتوحة فورًا (من غير انتقال) عشان الأماكن ما تتحركش */
+.drag-mode .cc-body { grid-template-rows: 0fr !important; opacity: 0 !important; margin-top: 0 !important; transition: none !important; }
+/* قفل/فتح الأقسام بحركة ناعمة */
+.section-body.sec-anim { overflow: hidden; }
