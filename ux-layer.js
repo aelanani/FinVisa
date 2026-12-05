@@ -393,3 +393,62 @@
   }
   window.UX = { track: track, undo: undoLast, snack, busy, idle, restoreLastGood, emergencyExport, showHelp };
 })();
+
+
+// ══════════════════════════════════════════════════════
+// ✋ سحب وإفلات في كل التبويبات: كروت (شهادات/صناديق/مديونيات/عروض) + الأقسام نفسها (صناديق/شهادات/خط زمني...)
+// ══════════════════════════════════════════════════════
+(function () {
+  const CARD_HANDLE = '<span class="drag-handle" title="اسحب لإعادة الترتيب" onclick="event.stopPropagation()">⠿</span>';
+  const SEC_HANDLE = '<span class="sec-drag-handle" title="اسحب القسم لإعادة ترتيبه" onclick="event.stopPropagation()">⠿</span>';
+
+  function injectCardHandles(grid) {
+    grid.querySelectorAll(':scope > .cc-card[data-drag-idx]').forEach(card => {
+      if (card.querySelector('.drag-handle')) return;
+      const box = card.querySelector('.cc-head > div[style*="flex-direction:column"]');
+      if (box) box.insertAdjacentHTML('afterbegin', CARD_HANDLE);
+    });
+  }
+  function initCardHandles() {
+    ['fundsGrid', 'certsGrid', 'debtsGrid', 'offersGrid'].forEach(id => {
+      const g = document.getElementById(id);
+      if (!g || g.__hdl) return;
+      g.__hdl = true;
+      injectCardHandles(g);
+      new MutationObserver(() => injectCardHandles(g)).observe(g, { childList: true });
+    });
+  }
+
+  const key = (page) => 'secOrder_' + page.id;
+  function initSections() {
+    document.querySelectorAll('.page').forEach(page => {
+      if (page.__secDrag) return;
+      const secs = [...page.children].filter(c => c.classList.contains('section-card'));
+      if (secs.length < 2) return;
+      page.__secDrag = true;
+      secs.forEach((sec, i) => {
+        sec.dataset.dragIdx = i;
+        const hdr = sec.querySelector(':scope > .section-header');
+      });
+      // استرجاع الترتيب المحفوظ (بنحط الأقسام في نفس "الخانات" الأصلية عشان الشريط اللزق وغيره يفضلوا في مكانهم)
+      try {
+        const saved = JSON.parse(localStorage.getItem(key(page)) || 'null');
+        if (Array.isArray(saved) && saved.length === secs.length && saved.every(n => n >= 0 && n < secs.length)) {
+          const slots = secs.map(sec => { const m = document.createComment('slot'); page.insertBefore(m, sec); return m; });
+          saved.forEach((origIdx, k) => page.insertBefore(secs[origIdx], slots[k]));
+          slots.forEach(m => m.remove());
+        }
+      } catch (e) {}
+      if (typeof _enableCardDrag === 'function') {
+        _enableCardDrag(page, (order) => {
+          try { localStorage.setItem(key(page), JSON.stringify(order)); } catch (e) {}
+          if (typeof toast === 'function') toast('↕️ تم حفظ ترتيب الأقسام');
+        }, { handleSel: null, gesture: '.section-header', modeClass: 'sec-drag-mode' });
+      }
+    });
+  }
+
+  function boot() { initSections(); }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
+  setTimeout(boot, 400);
+})();

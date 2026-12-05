@@ -1168,21 +1168,44 @@ document.addEventListener('DOMContentLoaded', () => { ['visa','debts'].forEach(_
 // ══════════════════════════════════════════
 // ✋ سحب وإفلات لترتيب الكروت (فيزا + محافظ) — موبايل (لمس) + PC (ماوس)
 // ══════════════════════════════════════════
-function _enableCardDrag(gridId, onDrop) {
-  const grid = document.getElementById(gridId);
+function _enableCardDrag(gridRef, onDrop, opts) {
+  opts = opts || {};
+  const grid = typeof gridRef === 'string' ? document.getElementById(gridRef) : gridRef;
   if (!grid || grid.__dragBound) return;
   grid.__dragBound = true;
-  grid.addEventListener('pointerdown', (ev) => {
-    const handle = ev.target.closest && ev.target.closest('.drag-handle');
-    if (!handle || (ev.pointerType === 'mouse' && ev.button !== 0)) return;
-    const card = handle.closest('[data-drag-idx]');
-    if (!card) return;
-    ev.preventDefault(); ev.stopPropagation();
-    try { handle.setPointerCapture(ev.pointerId); } catch (e) {}
+  const handleSel = opts.handleSel === null ? null : (opts.handleSel || '.drag-handle');
+  const isItem = (c) => c && c.dataset && c.dataset.dragIdx !== undefined;
+  const items = () => [...grid.children].filter(isItem);
+  const EASE = 'transform .26s cubic-bezier(.2,.8,.2,1)';
+
+  // FLIP: بيسجّل أماكن الكروت، ينفّذ التغيير، وبعدين يحرّك كل كارت من مكانه القديم لمكانه الجديد بنعومة
+  const flip = (skip, mutate) => {
+    const list = items();
+    const first = new Map(list.map(el => [el, el.getBoundingClientRect()]));
+    mutate();
+    list.forEach(el => {
+      if (el === skip) return;
+      el.style.transition = 'none'; el.style.transform = '';
+      const b = el.getBoundingClientRect(), a = first.get(el);
+      const dx = a.left - b.left, dy = a.top - b.top;
+      if (!dx && !dy) return;
+      el.style.transform = 'translate3d(' + dx + 'px,' + dy + 'px,0)';
+      void el.offsetWidth;
+      el.style.transition = EASE; el.style.transform = '';
+      const clean = () => { el.style.transition = ''; el.removeEventListener('transitionend', clean); };
+      el.addEventListener('transitionend', clean);
+      setTimeout(clean, 320);
+    });
+  };
+
+  const begin = (card, ev) => {
+    const pid = ev.pointerId;
+    const noScroll = (e) => e.preventDefault();
+    if (ev.pointerType === 'touch') document.addEventListener('touchmove', noScroll, { passive: false });
 
     const r0 = card.getBoundingClientRect();
     const grabX = ev.clientX - r0.left, grabY = ev.clientY - r0.top;
-    let curDx = 0, curDy = 0, lastX = ev.clientX, lastY = ev.clientY, raf = 0;
+    let curDx = 0, curDy = 0, lastX = ev.clientX, lastY = ev.clientY, raf = 0, lockUntil = 0, done = false;
     const scroller = (() => {
       for (let n = grid.parentElement; n && n !== document.body; n = n.parentElement) {
         const oy = getComputedStyle(n).overflowY;
@@ -1191,56 +1214,136 @@ function _enableCardDrag(gridId, onDrop) {
       return null;
     })();
 
-    grid.classList.add('drag-mode');
+    grid.classList.add(opts.modeClass || 'drag-mode');
     card.classList.add('dragging');
     document.body.classList.add('no-select-drag');
     if (navigator.vibrate) try { navigator.vibrate(12); } catch (e) {}
 
+    // الكارت اللي بيتسحب بيمشي ورا الصباع/الماوس مباشرة (من غير أي transition)
     const place = () => {
       const r = card.getBoundingClientRect();
       const natL = r.left - curDx, natT = r.top - curDy;
       curDx = lastX - grabX - natL; curDy = lastY - grabY - natT;
-      card.style.transform = `translate(${curDx}px, ${curDy}px)`;
+      card.style.transform = 'translate3d(' + curDx + 'px,' + curDy + 'px,0) scale(1.02)';
     };
     const swapCheck = () => {
-      const others = [...grid.children].filter(c => c !== card && c.dataset && c.dataset.dragIdx !== undefined);
-      for (const o of others) {
+      if (performance.now() < lockUntil) return;
+      for (const o of items()) {
+        if (o === card) continue;
         const r = o.getBoundingClientRect();
-        if (lastX >= r.left && lastX <= r.right && lastY >= r.top && lastY <= r.bottom) {
+        const px = Math.min(18, r.width * 0.18), py = Math.min(18, r.height * 0.22);   // منطقة وسط الكارت بس → بلا ارتعاش
+        if (lastX >= r.left + px && lastX <= r.right - px && lastY >= r.top + py && lastY <= r.bottom - py) {
           const after = card.compareDocumentPosition(o) & Node.DOCUMENT_POSITION_FOLLOWING;
-          grid.insertBefore(card, after ? o.nextSibling : o);
+          flip(card, () => grid.insertBefore(card, after ? o.nextSibling : o));
+          lockUntil = performance.now() + 160;
           break;
         }
       }
     };
     const tick = () => {
       raf = 0;
-      // سكرول تلقائي قرب أطراف الشاشة
+      if (done) return;
       const vh = window.innerHeight, edge = 70;
       let dy = 0;
       if (lastY < edge + 60) dy = -Math.ceil((edge + 60 - lastY) / 6);
       else if (lastY > vh - edge - 60) dy = Math.ceil((lastY - (vh - edge - 60)) / 6);
-      if (dy) { (scroller || window).scrollBy ? (scroller || window).scrollBy(0, dy) : null; }
+      if (dy) { const sc = scroller || window; if (sc.scrollBy) sc.scrollBy(0, dy); }
       place(); swapCheck(); place();
       if (dy) raf = requestAnimationFrame(tick);
     };
-    const move = (e) => { lastX = e.clientX; lastY = e.clientY; if (!raf) raf = requestAnimationFrame(tick); };
-    const end = () => {
-      handle.removeEventListener('pointermove', move);
-      handle.removeEventListener('pointerup', end);
-      handle.removeEventListener('pointercancel', end);
-      if (raf) cancelAnimationFrame(raf);
-      card.style.transform = '';
-      card.classList.remove('dragging');
-      grid.classList.remove('drag-mode');
-      document.body.classList.remove('no-select-drag');
-      const order = [...grid.children].filter(c => c.dataset && c.dataset.dragIdx !== undefined).map(c => parseInt(c.dataset.dragIdx));
-      onDrop(order);
+    const move = (e) => {
+      if (e.pointerId !== pid) return;
+      lastX = e.clientX; lastY = e.clientY;
+      if (!raf) raf = requestAnimationFrame(tick);
     };
-    handle.addEventListener('pointermove', move);
-    handle.addEventListener('pointerup', end);
-    handle.addEventListener('pointercancel', end);
+    const end = (e) => {
+      if (e && e.pointerId !== pid) return;
+      if (done) return; done = true;
+      document.removeEventListener('touchmove', noScroll);
+      const sup = (c) => { c.stopPropagation(); c.preventDefault(); };
+      document.addEventListener('click', sup, { capture: true, once: true });
+      setTimeout(() => document.removeEventListener('click', sup, true), 120);
+      document.removeEventListener('pointermove', move, true);
+      document.removeEventListener('pointerup', end, true);
+      document.removeEventListener('pointercancel', end, true);
+      if (raf) cancelAnimationFrame(raf);
+      // إفلات ناعم: الكارت بيسلّك لمكانه الجديد بدل ما يقفز
+      const a = card.getBoundingClientRect();
+      card.style.transition = 'none'; card.style.transform = '';
+      const b = card.getBoundingClientRect();
+      card.classList.remove('dragging'); card.classList.add('drag-settle');
+      card.style.transform = 'translate3d(' + (a.left - b.left) + 'px,' + (a.top - b.top) + 'px,0) scale(1.02)';
+      void card.offsetWidth;
+      card.style.transition = EASE + ', box-shadow .26s ease';
+      card.style.transform = '';
+      grid.__settling = true;
+      let fin = false;
+      const finish = () => {
+        if (fin) return; fin = true;
+        card.style.transition = ''; card.classList.remove('drag-settle');
+        grid.classList.remove(opts.modeClass || 'drag-mode');
+        document.body.classList.remove('no-select-drag');
+        grid.__settling = false;
+        const order = items().map(c => parseInt(c.dataset.dragIdx));
+        onDrop(order);
+      };
+      card.addEventListener('transitionend', finish, { once: true });
+      setTimeout(finish, 330);
+    };
+    document.addEventListener('pointermove', move, true);
+    document.addEventListener('pointerup', end, true);
+    document.addEventListener('pointercancel', end, true);
     place();
+  };
+
+  grid.addEventListener('pointerdown', (ev) => {
+    if (grid.__settling) return;
+    if (ev.pointerType === 'mouse' && ev.button !== 0) return;
+    const handle = handleSel && ev.target.closest && ev.target.closest(handleSel);
+    if (handle) {
+      const card = handle.closest('[data-drag-idx]');
+      if (!card || card.parentElement !== grid) return;
+      ev.preventDefault(); ev.stopPropagation();
+      begin(card, ev); return;
+    }
+    if (!opts.gesture) return;
+    const zone = ev.target.closest && ev.target.closest(opts.gesture);
+    if (!zone || ev.target.closest('input,select,textarea,button,a,label,summary')) return;
+    const card = zone.closest('[data-drag-idx]');
+    if (!card || card.parentElement !== grid) return;
+    const idx = card.dataset.dragIdx, pid = ev.pointerId, touch = ev.pointerType === 'touch';
+    const sx = ev.clientX, sy = ev.clientY;
+    let last = ev, timer = 0;
+    const armed = !touch && grid.__lu && grid.__lu.idx === idx && (performance.now() - grid.__lu.t) < 500;
+    const clear = () => {
+      clearTimeout(timer);
+      document.removeEventListener('pointermove', mv, true);
+      document.removeEventListener('pointerup', up, true);
+      document.removeEventListener('pointercancel', cc, true);
+    };
+    const go = () => {
+      clear();
+      const live = grid.querySelector('[data-drag-idx="' + idx + '"]') || card;
+      begin(live, last);
+    };
+    // ضغطة تانية بعد كليك (ماوس) أو ضغطة مطوّلة (لمس) → يبدأ السحب
+    function mv(e) {
+      if (e.pointerId !== pid) return;
+      last = e;
+      const far = Math.hypot(e.clientX - sx, e.clientY - sy);
+      if (armed && far > 4) go(); else if (!armed && far > 8) clear();
+    }
+    function up(e) {
+      if (e.pointerId !== pid) return;
+      clear();
+      if (!touch && Math.hypot(e.clientX - sx, e.clientY - sy) < 6) grid.__lu = { idx, t: performance.now() };
+    }
+    function cc() { clear(); }
+    document.addEventListener('pointermove', mv, true);
+    document.addEventListener('pointerup', up, true);
+    document.addEventListener('pointercancel', cc, true);
+    if (armed) { ev.preventDefault(); grid.__lu = null; timer = setTimeout(go, 160); }
+    else if (touch) timer = setTimeout(go, 380);
   });
 }
 // بيطبّق الترتيب المعروض على المصفوفة الأصلية (الكروت المخفية بالفلتر/البحث بتفضل في أماكنها) ويرجّع خريطة قديم→جديد
@@ -1275,8 +1378,52 @@ function onWalletsReorder(displayed) {
   saveWallets(); renderWallets(); updateWalletsRemainingBar();
   toast('↕️ تم حفظ ترتيب المحافظ');
 }
-document.addEventListener('DOMContentLoaded', () => { _enableCardDrag('visaGrid', onVisaReorder); _enableCardDrag('walletsGrid', onWalletsReorder); });
-if (document.readyState !== 'loading') { _enableCardDrag('visaGrid', onVisaReorder); _enableCardDrag('walletsGrid', onWalletsReorder); }
+
+
+// ترتيب بالسحب لباقي التبويبات (شهادات / صناديق / مديونيات / عروض): نفس الترتيب بيتطبّق على باقي الشهور بالاسم
+function _reorderPerMonth(prop, displayed, keyFn) {
+  const d = getData(); if (!d || !Array.isArray(d[prop])) return null;
+  const map = _applyDisplayedOrder(d[prop], displayed);
+  const rank = new Map(); d[prop].forEach((x, i) => { const k = keyFn(x); if (k && !rank.has(k)) rank.set(k, i); });
+  Object.keys(state).forEach(k => {
+    if (k === currentMonth || !/^\d{4}-\d{2}$/.test(k) || !state[k] || state[k].closed || !Array.isArray(state[k][prop])) return;   // الشهور المقفولة ما بتتلمسش
+    const arr = state[k][prop].map((x, i) => ({ x, i }));
+    arr.sort((a, b) => ((rank.has(keyFn(a.x)) ? rank.get(keyFn(a.x)) : 1e6) - (rank.has(keyFn(b.x)) ? rank.get(keyFn(b.x)) : 1e6)) || (a.i - b.i));
+    state[k][prop] = arr.map(o => o.x);
+  });
+  return map;
+}
+function _dragKey(x) { return x ? ((x.name || x.bank || '') + '|' + (x.num || '')) : ''; }
+function _resetSortDefault(page) { if (getSortMode(page) !== 'default') { setSortMode(page, 'default'); if (typeof _initSortBtn === 'function') _initSortBtn(page); if (page === 'certs' && typeof _initCertsSortTabs === 'function') _initCertsSortTabs(); } }
+function onCertsReorder(displayed) {
+  const map = _reorderPerMonth('certs', displayed, _dragKey); if (!map) return;
+  _remapSet(certOpenSet, map); _resetSortDefault('certs');
+  autoSave(); renderCerts(); toast('↕️ تم حفظ ترتيب الشهادات');
+}
+function onFundsReorder(displayed) {
+  const map = _reorderPerMonth('funds', displayed, _dragKey); if (!map) return;
+  _remapSet(fundOpenSet, map);
+  autoSave(); renderFunds(); toast('↕️ تم حفظ ترتيب الصناديق');
+}
+function onDebtsReorder(displayed) {
+  const map = _reorderPerMonth('debts', displayed, _dragKey); if (!map) return;
+  _remapSet(debtOpenSet, map); _remapSet(selectedDebtCards, map); _resetSortDefault('debts');
+  autoSave(); renderDebts(); toast('↕️ تم حفظ ترتيب المديونيات');
+}
+function onOffersReorder(displayed) {
+  const map = _reorderPerMonth('offers', displayed, _dragKey); if (!map) return;
+  _remapSet(offerOpenSet, map);
+  autoSave(); renderOffers(); toast('↕️ تم حفظ ترتيب العروض');
+}
+function _initAllCardDrag() {
+  _enableCardDrag('visaGrid', onVisaReorder); _enableCardDrag('walletsGrid', onWalletsReorder);
+  const g = { gesture: '.cc-head' };
+  _enableCardDrag('certsGrid', onCertsReorder, g); _enableCardDrag('fundsGrid', onFundsReorder, g);
+  _enableCardDrag('debtsGrid', onDebtsReorder, g); _enableCardDrag('offersGrid', onOffersReorder, g);
+}
+document.addEventListener('DOMContentLoaded', _initAllCardDrag);
+if (document.readyState !== 'loading') _initAllCardDrag();
+
 
 function getSortedIndices(arr, mode, dayKey) {
   const idxs = arr.map((_, i) => i);
@@ -1815,6 +1962,7 @@ function renderCerts() {
     const div = document.createElement('div');
     div.className = 'item-card cc-card' + (isOpen ? ' cc-open' : '');
     div.id = 'cert-card-' + origIdx;
+    div.dataset.dragIdx = origIdx;
     finStyle(div, color);
     div.onclick = (ev) => toggleCertCard(origIdx, ev);
     div.innerHTML = `
@@ -2076,6 +2224,7 @@ function renderFunds() {
 
     const div = document.createElement('div');
     div.className = 'item-card cc-card' + (isOpen ? ' cc-open' : '');
+    div.dataset.dragIdx = i;
     finStyle(div, 'info');
     div.onclick = (ev) => toggleFundCard(i, ev);
     div.innerHTML = `
@@ -2806,6 +2955,7 @@ function renderDebts() {
     const div = document.createElement('div');
     div.className = 'item-card cc-card debt-card debt-st-' + st + (isOpen ? ' cc-open' : '');
     div.id = 'debt-card-' + i;
+    div.dataset.dragIdx = i;
     div.onclick = (ev) => toggleDebtCard(i, ev);
     div.innerHTML = `
       <div class="cc-head">
@@ -3404,6 +3554,7 @@ function renderOffers() {
 
     const div = document.createElement('div');
     div.className = 'item-card cc-card' + (isOpen ? ' cc-open' : '');
+    div.dataset.dragIdx = i;
     finStyle(div, o.redeemed ? 'paid' : (isExpired ? 'mute' : (movTotal > 0 ? 'partial' : 'info')));
     div.onclick = (ev) => toggleOfferCard(i, ev);
     div.innerHTML = `

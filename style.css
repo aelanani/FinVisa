@@ -4278,3 +4278,39 @@ body.nav-open #uxKbdBtn, body.nav-open #uxQuickBtn, body.nav-open .fab-add { vis
 .stock-tbl th, .stock-tbl td { padding: 6px 8px; text-align: start; border-bottom: 1px solid var(--border); white-space: nowrap; }
 .stock-tbl th { color: var(--muted); font-weight: 700; } .stock-tbl tr { cursor: pointer; } .stock-tbl tr.cur td { background: color-mix(in srgb, #7c3aed 8%, transparent); }
 @media (max-width: 520px) { .stock-card { margin: 10px; padding: 12px; } .stock-tiles { grid-template-columns: 1fr 1fr; } .stock-pl { grid-column: 1 / -1; } }
+
+
+/* ═══════════════════════════════════════════════════════════════
+   🎞️ حركة ناعمة: سحب وإفلات + فتح/قفل الكروت
+   ═══════════════════════════════════════════════════════════════ */
+/* فتح/قفل الكارت: بدل max-height:4000px (كانت بتبان متقطّعة) بنستخدم تدرّج الارتفاع الحقيقي */
+.cc-body { display: grid; grid-template-rows: 0fr; max-height: none; overflow: hidden; opacity: 0;
+  transition: grid-template-rows .32s cubic-bezier(.2,.8,.2,1), opacity .22s ease, margin-top .32s cubic-bezier(.2,.8,.2,1); }
+.cc-card.cc-open .cc-body { grid-template-rows: 1fr; max-height: none; opacity: 1; margin-top: 12px; }
+.cc-body > .cc-body-inner { min-height: 0; overflow: hidden; }
+.cc-card.cc-open .cc-body > .cc-body-inner { overflow: visible; }
+.cc-chevron { transition: transform .3s cubic-bezier(.2,.8,.2,1), background .2s ease, color .2s ease; }
+
+/* أثناء السحب: الكارت بيطفو (ظل + تكبير خفيف) والباقي بيتزحزح بنعومة */
+.item-card.dragging, .cc-card.dragging, .section-card.dragging, .wcard.dragging {
+  position: relative; z-index: 60; cursor: grabbing; opacity: .97;
+  box-shadow: 0 18px 40px rgba(0,0,0,.30) !important; transition: none !important; will-change: transform;
+}
+.drag-settle { position: relative; z-index: 60; will-change: transform; }
+.drag-mode > [data-drag-idx]:not(.dragging), .sec-drag-mode > [data-drag-idx]:not(.dragging) { will-change: transform; }
+.sec-drag-mode .section-card { overflow: visible; }
+
+/* مقبض سحب الأقسام */
+.sec-drag-handle {
+  display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; flex-shrink: 0;
+  border-radius: 9px; font-size: 1.15rem; line-height: 1; color: var(--muted); cursor: grab; opacity: .7;
+  user-select: none; -webkit-user-select: none; touch-action: none; -webkit-touch-callout: none;
+  transition: background .15s, color .15s, opacity .15s;
+}
+.sec-drag-handle:hover { opacity: 1; color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, transparent); }
+.sec-drag-handle:active { cursor: grabbing; }
+body.no-select-drag { cursor: grabbing; }
+
+@media (prefers-reduced-motion: reduce) {
+  .cc-body, .cc-chevron { transition-duration: .01s !important; }
+}
