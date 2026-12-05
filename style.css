@@ -4321,3 +4321,7 @@ body.no-select-drag { cursor: grabbing; }
 .drag-mode .cc-body { grid-template-rows: 0fr !important; opacity: 0 !important; margin-top: 0 !important; transition: none !important; }
 /* قفل/فتح الأقسام بحركة ناعمة */
 .section-body.sec-anim { overflow: hidden; }
+
+/* موبايل: الضغطة المطوّلة على الهيدر تبدأ السحب، فنمنع قائمة النسخ/تحديد النص وقتها */
+.cc-head, .wc-head, .section-header { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+.cc-head input, .wc-head input { -webkit-user-select: auto; user-select: auto; }
