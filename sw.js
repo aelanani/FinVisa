@@ -5,14 +5,14 @@
 
 // اسم الكاش جديد (Vault) عشان الهوية الجديدة (الاسم + اللوجو + الأيقونات + الثيم الرمادي) تتحمّل فريش،
 // وبيتمسح الكاش القديم تلقائيًا في حدث activate
-const CACHE_NAME = 'vault-84515f';
+const CACHE_NAME = 'vault-5a9589';
 const OFFLINE_URL = 'index.html';
 
 // الملفات التي يتم تخزينها فور التثبيت (App Shell)
 const PRECACHE_ASSETS = [
   './',
   './index.html',
-  './style.css',
+  './style.css?v=44e990a1',
   './manifest.json',
   './icon-192.png',
   './icon-512.png',
@@ -20,7 +20,7 @@ const PRECACHE_ASSETS = [
   './logo.svg',
   './favicon.svg',
   // BEGIN-JS-PRECACHE
-  './app-main.js?v=a016f0b3',
+  './app-main.js?v=6756d770',
   './theme-ui.js?v=051f32d4',
   './i18n-full.js?v=4b7aa0c1',
   './tabs-enhance.js?v=a5094891',
@@ -29,6 +29,7 @@ const PRECACHE_ASSETS = [
   './certs-debts-extras.js?v=07371e21',
   './i18n-extra.js?v=ff7a2fcd',
   './sync-status.js?v=cd98008a',
+  './ui-text.js?v=78d88449',
   './early-boot.js?v=8341ed9c'
   // END-JS-PRECACHE
 ];
@@ -116,14 +117,8 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // ━━ style.css → Network First بمهلة قصيرة ━━
-  if (url.pathname.endsWith('style.css')) {
-    event.respondWith(networkFirstWithTimeout(request, event));
-    return;
-  }
-
   // ━━ ملفات js/ (نسخها بالـ ?v=hash يعني ثابتة) → Cache First ━━
-  if (url.origin === self.location.origin && url.pathname.endsWith('.js') && !url.pathname.endsWith('/sw.js') && url.search.includes('v=')) {
+  if (url.origin === self.location.origin && /\.(js|css)$/.test(url.pathname) && !url.pathname.endsWith('/sw.js') && url.search.includes('v=')) {
     event.respondWith(
       caches.open(CACHE_NAME).then((cache) =>
         cache.match(request).then((cached) => cached || fetch(request).then((response) => {

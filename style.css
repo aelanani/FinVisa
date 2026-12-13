@@ -4325,3 +4325,63 @@ body.no-select-drag { cursor: grabbing; }
 /* موبايل: الضغطة المطوّلة على الهيدر تبدأ السحب، فنمنع قائمة النسخ/تحديد النص وقتها */
 .cc-head, .wc-head, .section-header { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
 .cc-head input, .wc-head input { -webkit-user-select: auto; user-select: auto; }
+
+/* ═══════════ النصوص الطويلة — حل عام لكل التطبيق (لازم يفضل آخر الملف) ═══════════ */
+
+/* 1) التفاف على مستوى الكلمة؛ الحرف يتكسر بس لو الكلمة أطول من السطر كله.
+   word-break:break-word / overflow-wrap:anywhere بيخلوا أقل عرض للعنصر = حرف واحد */
+:root :is(.di-name, .ur-name, .dsr-name, .cc-title, .cc-sub, .wc-name, .rem-card-title,
+          .bgt-item-name, .tip-lbl, .debt-badge, .rem-badge, .tab span) {
+  word-break: normal; overflow-wrap: break-word; min-width: 0;
+}
+/* 2) الأسماء: سطرين كحد أقصى والباقي في الـ tooltip */
+:root :is(.di-name, .ur-name, .dsr-name, .cc-title, .wc-name, .rem-card-title, .bgt-item-name):not(:has(input, select, div)) {
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2;
+  overflow: hidden; white-space: normal; text-overflow: ellipsis;
+}
+/* الكارت المفتوح يعرض الاسم كامل */
+:root .cc-card.cc-open :is(.cc-title, .wc-name) { -webkit-line-clamp: unset; line-clamp: unset; }
+:root input.cell-input { text-overflow: ellipsis; }
+
+/* 3) كارت الموعد: سطر للاسم بعرض الكارت، وتحته المبلغ والحالة والزرار */
+.due-group-wrap, .due-list { container-type: inline-size; }
+:root .due-row {
+  display: grid; align-items: center; gap: 6px 10px;
+  grid-template-columns: auto auto minmax(0, 1fr);
+  grid-template-areas: "day info info" "day amount when";
+}
+:root .due-row > .due-day-badge { grid-area: day; }
+:root .due-row > .due-info { grid-area: info; }
+:root .due-row > .due-amount { grid-area: amount; white-space: nowrap; }
+:root .due-row > .due-when {
+  grid-area: when; min-width: 0; padding: 0;
+  flex-direction: row !important; flex-wrap: wrap; justify-content: flex-end; gap: 6px !important;
+}
+:root .due-row .due-act { margin-top: 0; }
+@container (min-width: 520px) {   /* مساحة كافية: كله في سطر واحد */
+  :root .due-row { grid-template-columns: auto minmax(0, 1fr) auto auto; grid-template-areas: "day info amount when"; }
+}
+
+/* 4) الصف العاجل والصفوف الفرعية: العنصر المرن له أقل عرض، ولو مفيش مكان الأزرار تنزل سطر */
+:root :is(.due-urg-row, .due-sub-row) { flex-wrap: wrap; }
+:root .ur-main { flex: 1 1 11rem; min-width: 0; }
+:root .ur-side { margin-inline-start: auto; }
+:root .dsr-name { flex: 1 1 8rem; }
+
+/* 5) الـ Tooltip */
+#uiTip {
+  display: none; position: fixed; z-index: 2147483647; box-sizing: border-box;
+  max-width: min(320px, calc(100vw - 16px)); padding: 7px 11px; border-radius: 8px;
+  background: #1f2937; color: #fff; font-size: .82rem; font-weight: 700; line-height: 1.6;
+  overflow-wrap: anywhere; pointer-events: none; box-shadow: 0 8px 24px rgba(0,0,0,.3);
+}
+
+/* ═══ راحة الاستخدام اليومي ═══ */
+/* أرقام متساوية العرض: أعمدة المبالغ تتقري بسهولة */
+:root :is(.due-amount, .dsr-val, .bgt-hero-val, .bgt-hero-mini-val, .cc-stat b, .debt-fig b, td) { font-variant-numeric: tabular-nums; }
+:root :is(button, a, [role="button"]):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media (pointer: coarse) {
+  :root .ur-mini { min-height: 40px; min-width: 48px; }
+  :root :is(.due-act, .ur-btn) { min-height: 40px; }
+  :root .modal-box :is(input, select, textarea) { font-size: 16px; }   /* يمنع زوم iOS */
+}

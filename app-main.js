@@ -186,6 +186,7 @@ function loadWallets() {
   }
 }
 function saveWallets() {
+  _markDirty('invest');
   localStorage.setItem(WALLETS_KEY, JSON.stringify(globalWallets));
   // مزامنة Firebase — stateWithoutImages() بتضيف __wallets تلقائياً
   if (fbSet) {
@@ -212,6 +213,7 @@ function loadReminders() {
   } catch(e) { /* لو الاستعادة من Firebase فشلت، نفضل بالقايمة المحلية اللي اتحمّلت فوق */ }
 }
 function saveReminders() {
+  _markDirty('invest');
   try { localStorage.setItem(REMINDERS_KEY, JSON.stringify(customReminders)); } catch(e) { /* تخزين محلي متاح مش متاح — نكمل عادي، البيانات في الذاكرة على الأقل */ }
   try {
     if (fbSet) {
@@ -838,7 +840,43 @@ function _renderCustomRemindersList() {
 function loadState() {
   try { state = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}'); } catch(e) { state = {}; }
 }
+// ══ تعديلات لسه متأكدش وصولها للسحابة — العلامة محفوظة على الجهاز، فتفضل حتى لو التطبيق اتقفل ══
+function _markDirty(kind) { try { localStorage.setItem('vaultDirty_' + kind, Date.now() + '-' + Math.random()); } catch (e) {} }
+function _isDirty(kind) { try { return !!localStorage.getItem('vaultDirty_' + kind); } catch (e) { return false; } }
+function _clearDirty(kind) { try { localStorage.removeItem('vaultDirty_' + kind); } catch (e) {} }
+// العلامة بتتشال بس لو السيرفر أكد، ومفيش تعديل أحدث حصل في النص
+function _trackedSet(kind, write) {
+  const token = localStorage.getItem('vaultDirty_' + kind);
+  return write().then(r => {
+    if (localStorage.getItem('vaultDirty_' + kind) === token) _clearDirty(kind);
+    window._lastSyncAt = Date.now();
+    return r;
+  });
+}
+// للمقارنة: ترتيب المفاتيح وتجاهل الفاضي (Realtime Database بيحذفه) وبيانات المزامنة الداخلية
+function _canon(x) {
+  if (!x || typeof x !== 'object') return x;
+  const o = {};
+  Object.keys(x).sort().forEach(k => {
+    if (k === '__lastUpdated' || k === '__walletHist' || k === 'imgFront' || k === 'imgBack') return;
+    const v = _canon(x[k]);
+    if (v === null || v === undefined || (typeof v === 'object' && !Object.keys(v).length)) return;
+    o[k] = v;
+  });
+  return o;
+}
+function _sameData(a, b) { return JSON.stringify(_canon(a)) === JSON.stringify(_canon(b)); }
+function _readJson(key, fallback) { try { return JSON.parse(localStorage.getItem(key)) || fallback; } catch (e) { return fallback; } }
+function _stashLocal(kind, data, count) {
+  const K = 'vaultBak_' + kind;
+  const arr = _readJson(K, []);
+  arr.unshift({ t: Date.now(), count, len: JSON.stringify(data).length, data });
+  try { localStorage.setItem(K, JSON.stringify(arr.slice(0, 3))); return true; } catch (e) { return false; }
+}
+const _ASK_UNSYNCED = 'فيه تعديلات على الجهاز ده لسه متحفظتش على السحابة.\n\nموافق = ارفع نسخة الجهاز\nإلغاء = استخدم نسخة السحابة (ونسيب نسخة من الجهاز للاسترجاع)';
+
 function saveState() {
+  _markDirty('invest');
   // التعديل بقى دلوقتي هيتبعت فعلياً (investPendingCount هيتزود تحت لو fbSet موجود) —
   // مبقاش محتاجين علم "معلّق" المؤقت
   pendingDebouncedInvestEdit = false;
@@ -6106,7 +6144,7 @@ function renderDueDates() {
         <span class="dd-num">${it.day}</span><span class="dd-lbl">${it.yearlyWeekday || it.weekdayLbl || dueWeekdayAr(it.day)}</span>
       </div>
       <div class="due-info">
-        <div class="di-name" title="${esc(it.displayName)}" style="white-space:normal;overflow:visible;text-overflow:clip;word-break:break-word;line-height:1.25">${esc(it.displayName)}</div>
+        <div class="di-name">${esc(it.displayName)}</div>
         <div class="di-type">${it.type}${it.dueLbl ? ' · ' + it.dueLbl : ''}</div>
       </div>
       <div class="due-amount" style="color:${amtColor}">${amtPrefix}${fmt(it.amount)}</div>
@@ -6538,6 +6576,7 @@ function bgtSave() {
     const payload = { years: BG.years, expCats: BGT_CATS, incCats: BGT_INC_CATS, __lastUpdated: localBudgetVersion };
     // localStorage هنا cache للأوفلاين بس — Firebase مصدر البيانات الأساسي
     try { localStorage.setItem(BGT_KEY, JSON.stringify(payload)); } catch(e) {}
+    _markDirty('bgt');
     if (bgtFbSet) {
       budgetPendingCount++;
       setBgtStatus('⏳ جاري الحفظ...', '#8b6020', '#fdf5e6', '#e8c87a');
@@ -8876,12 +8915,12 @@ function renderDueDropdownContent() {
       const detailId = `dueDetail_${gIdx}`;
       const _jk = it.custom ? 'custom' : (it.visaIdxs && it.visaIdxs.length ? 'visa' : it.debtIdxs && it.debtIdxs.length ? 'debt' : it.certIdxs && it.certIdxs.length ? 'cert' : '');
       const _ji = it.custom ? `'${it.customId}'` : (_jk === 'visa' ? it.visaIdxs[0] : _jk === 'debt' ? it.debtIdxs[0] : _jk === 'cert' ? it.certIdxs[0] : '');
-      const nameHtml = `${esc(it.displayName)}${hasDetail ? ` <span id="chev_${detailId}" style="font-size:0.68rem;color:var(--muted)">▾</span>` : ''}`;
+      const chevHtml = hasDetail ? ` <span id="chev_${detailId}" style="font-size:0.68rem;color:var(--muted)">▾</span>` : '';
       const detailHtml = hasDetail ? `<div class="due-group-detail" id="${detailId}" style="display:none;padding:0 4px 4px 4px">${_dueGroupDetailRows(it)}</div>` : '';
       return `<div class="due-group-wrap">
       <div class="due-row" ${hasDetail ? `onclick="toggleDueGroupDetail('${detailId}')" style="cursor:pointer"` : (_jk ? `onclick="dueJumpTo('${_jk}', ${_ji})" style="cursor:pointer"` : '')}>
         <div class="due-day-badge" style="background:${urgBg};color:${urgColor}"><span class="dd-num">${it.day}</span><span class="dd-lbl">${it.yearlyWeekday || it.weekdayLbl || dueWeekdayAr(it.day)}</span></div>
-        <div class="due-info"><div class="di-name" title="${esc(it.displayName)}" style="white-space:normal;overflow:visible;text-overflow:clip;word-break:break-word;line-height:1.25">${nameHtml}</div><div class="di-type">${it.type}${it.dueLbl ? ' · ' + it.dueLbl : ''}</div></div>
+        <div class="due-info"><div class="di-name">${esc(it.displayName)}</div><div class="di-type">${it.type}${it.dueLbl ? ' · ' + it.dueLbl : ''}${chevHtml}</div></div>
         <div class="due-amount" style="color:${amtColor}">${it.custom ? '' : (it.isIncome?'+':'')+fmt(it.amount)}</div>
         <div class="due-when" style="display:flex;flex-direction:column;align-items:center;gap:4px"><span title="${_fzTitle(it)}" style="background:${whenBg};color:${whenColor};padding:2px 8px;border-radius:6px">${whenText}</span>${actionBtn}</div>
       </div>
@@ -9923,7 +9962,7 @@ function restoreImages() {
       const uid = user.uid;
       const investRef = ref(db, uid + '/invest');
       // ⚠️ حماية: الكتابة على السحابة ما بتتفعّلش إلا بعد أول قراءة منها (عشان جهاز فاضي/قديم ما يمسحش بيانات السحابة)
-      const _investSetImpl = (data) => set(investRef, data);
+      const _investSetImpl = (data) => { if (window._dbOnline === false) setFbStatus('📴 بدون إنترنت — محفوظ على الجهاز', '#922b18'); return _trackedSet('invest', () => set(investRef, data)); };
       window._investDeferred = investDirtyBeforeReady; investDirtyBeforeReady = false;
 
       // إلغاء الاستماع القديم لو موجود
@@ -9937,7 +9976,25 @@ function restoreImages() {
         // لو فيه تعديل محلي لسه بيتبعت (echo لتعديلنا احنا، أو تعديل حصل أثناء التحميل)،
         // متسبش الـ snapshot ده يمسحه — سيبه يكمل، تعديلنا هيوصل Firebase وهيبقى هو الأحدث
         const hasPendingLocalEdit = !_firstInvest && (investPendingCount > 0 || pendingDebouncedInvestEdit);
-        if (data && Object.keys(data).length > 0) {
+        let keptLocal = false;
+        if (_firstInvest && data && _isDirty('invest')) {
+          const local = _readJson(STORAGE_KEY, {});
+          Object.assign(local, { __wallets: _readJson(WALLETS_KEY, []), __reminders: _readJson(REMINDERS_KEY, []) });
+          const hasMonths = Object.keys(local).some(k => _BK_MONTH_RE.test(k));
+          if (!hasMonths || _sameData(local, data)) _clearDirty('invest');
+          else if (confirm(_ASK_UNSYNCED)) {
+            // نحتفظ بنسخة السحابة قبل ما نكتب فوقها
+            const key = 'p_' + Date.now();
+            set(ref(db, uid + '/_snapshots/' + key), { t: Date.now(), label: 'pre-restore', invest: data, budget: null, bCount: 0 })
+              .then(() => set(ref(db, uid + '/_snapIndex/' + key), { t: Date.now(), label: 'pre-restore', bCount: 0, hasBudget: false }))
+              .catch(() => {});
+            loadState(); loadWallets(); loadReminders();
+            fbSet(stateWithoutImages()).catch(() => {});
+            window._investDeferred = false; keptLocal = true;
+          } else if (_stashLocal('invest', local, JSON.stringify(local).length)) _clearDirty('invest');
+        }
+        if (keptLocal) { /* نسخة الجهاز هي المعتمدة */ }
+        else if (data && Object.keys(data).length > 0) {
           if (!hasPendingLocalEdit) {
             try { _vaultRingIfBigger('invest', state, data); } catch(e) {}
             if (_firstInvest && window._investDeferred) { window._investDeferred = false; setTimeout(function(){ toast('ℹ️ اتحمّلت بيانات السحابة — تعديلات الجهاز قبل الاتصال اتجاهلت لحماية بياناتك'); }, 600); }
@@ -9995,7 +10052,7 @@ function restoreImages() {
 
       // ── Firebase للميزانية (budget) ──
       const bgtRef = ref(db, uid + '/budget');
-      const _bgtSetImpl = (data) => set(bgtRef, data);
+      const _bgtSetImpl = (data) => _trackedSet('bgt', () => set(bgtRef, data));
       window._budgetDeferred = budgetDirtyBeforeReady; budgetDirtyBeforeReady = false;
 
       window._unsubBudget = onValue(bgtRef, (snapshot) => {
@@ -10004,7 +10061,20 @@ function restoreImages() {
         if (_firstBudget) bgtFbSet = _bgtSetImpl;
         // نفس المبدأ: تعديل محلي معلّق (لسه بيتبعت) مبيتمسحش بـ snapshot جاي من Firebase
         const hasPendingLocalEdit = !_firstBudget && (budgetPendingCount > 0 || pendingDebouncedBudgetEdit);
-        if (data && data.years && data.years.length > 0) {
+        let keptLocal = false;
+        if (_firstBudget && data && data.years && _isDirty('bgt')) {
+          const local = _readJson(BGT_KEY, null);
+          if (!local || !local.years || !local.years.length || _sameData(local.years, data.years)) _clearDirty('bgt');
+          else if (confirm('الميزانية: ' + _ASK_UNSYNCED)) {
+            _stashLocal('bgt', data, _bgtItemCount(data.years));   // نسخة من السحابة قبل الكتابة فوقها
+            bgtLoadFromData(local);
+            window._bgtKnownCount = _bgtItemCount(BG.years);
+            bgtFbSet(local).catch(() => {});
+            window._budgetDeferred = false; keptLocal = true;
+          } else if (_stashLocal('bgt', local, _bgtItemCount(local.years))) _clearDirty('bgt');
+        }
+        if (keptLocal) { /* نسخة الجهاز هي المعتمدة */ }
+        else if (data && data.years && data.years.length > 0) {
           if (!hasPendingLocalEdit) {
             try { _vaultRingIfBigger('bgt', { years: BG.years, expCats: BGT_CATS, incCats: BGT_INC_CATS }, data); } catch(e) {}
             if (_firstBudget && window._budgetDeferred) { window._budgetDeferred = false; setTimeout(function(){ toast('ℹ️ اتحمّلت ميزانية السحابة — تعديلات الجهاز قبل الاتصال اتجاهلت لحماية بياناتك'); }, 600); }
@@ -10032,6 +10102,15 @@ function restoreImages() {
         if (!bgtFbLoaded) { bgtFbLoaded = true; bgtLoad(); }
       });
 
+
+      // حالة الاتصال الفعلية بقاعدة البيانات (أدق من navigator.onLine)
+      if (window._unsubConn) window._unsubConn();
+      window._unsubConn = onValue(ref(db, '.info/connected'), (snap) => {
+        const was = window._dbOnline;
+        window._dbOnline = snap.val() === true;
+        if (window._dbOnline) { if (fbLoaded && !_isDirty('invest')) setFbStatus('☁️ متزامن', 'var(--accent2)'); }
+        else if (was) setFbStatus('📴 بدون إنترنت', '#922b18');
+      });
 
       // ══ نسخ احتياطية على Firebase: يومية تلقائي + قبل أي استيراد/استرجاع (آخر 14 يومية و10 يدوية) ══
       // مسارها جنب بياناتك (مش جواها) فالتطبيق مابيقراهاش في الاستخدام العادي ومش بتتخلط بالبيانات الشغالة
