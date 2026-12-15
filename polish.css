@@ -467,3 +467,20 @@ button:hover > .pl-ic[data-n="card"], button:hover > .pl-ic[data-n="plus"] { tra
   html[dir="ltr"] body.nav-collapsed .tabs { transform: translateX(-100%); }
   body.nav-collapsed .content { margin-inline-start: 0; }
 }
+
+/* داخل قبل كده → شاشة كلمة المرور ما تظهرش خالص (من غير وميض) */
+html.auth-pass #authOverlay { display: none !important; }
+/* الـ Splash فوق شاشات الدخول كلها */
+#splashScreen { z-index: 100001; }
+
+/* ══ تهدئة الحركة — بدون وميض ولا نبض سريع، كله بطيء وناعم ══ */
+@keyframes spFloat  { 0%,100% { transform: translate3d(0,0,0); } 50% { transform: translate3d(0,-5px,0); } }
+@keyframes spAura   { 0%,100% { opacity: .85; transform: translate(-50%,-50%) scale(1); } 50% { opacity: 1; transform: translate(-50%,-50%) scale(1.05); } }
+#splashScreen::before { animation: spAura 7s ease-in-out infinite; }
+#splashScreen .splash-icon { animation: spLogoIn .9s var(--pl-spring) both, spFloat 7s ease-in-out .9s infinite !important; backface-visibility: hidden; }
+#splashScreen .splash-icon::after { animation-duration: 3.6s; animation-timing-function: linear; opacity: .8; }
+#splashScreen .splash-icon::before { animation-duration: 60s; opacity: .6; }
+#splashScreen .splash-icon .mz-glow, #splashScreen .splash-icon svg * { animation-name: none !important; }
+#splashScreen .splash-dots::after { animation-duration: 2.4s; animation-timing-function: ease-in-out; }
+.sp-step i { animation: none; opacity: .6; }
+.sp-step.ok i { opacity: 1; }

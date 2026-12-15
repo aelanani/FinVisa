@@ -65,7 +65,7 @@ try {
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/12.13.0/firebase-auth.js">
 <link rel="manifest" href="manifest.json">
 <link rel="stylesheet" href="style.css?v=44e990a1">
-<link rel="stylesheet" href="polish.css?v=b3dfcf84">
+<link rel="stylesheet" href="polish.css?v=266523a5">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs><linearGradient id="mzTile" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--lg-t1)"/><stop offset="1" style="stop-color:var(--lg-t2)"/></linearGradient><linearGradient id="mzMetal" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--lg-b2)"/><stop offset="1" style="stop-color:var(--lg-b3)"/></linearGradient><radialGradient id="mzGlow"><stop offset="0" style="stop-color:var(--lg-glow)"/><stop offset="1" style="stop-color:var(--lg-glow);stop-opacity:0"/></radialGradient></defs></svg>
@@ -98,6 +98,10 @@ try {
   // الـ Splash بيفضل لحد ما المزامنة مع السحابة تخلص فعلاً (الحركات + الميزانية) — وبعدها بيتشال بنعومة
   // الهيدر والتبويبات فوقه وظاهرين طول الوقت، والـ Splash بيغطي منطقة المحتوى بس
   var t0 = Date.now(), done = false, flags = {}, timer = null, hideT = null;
+  // لو داخل قبل كده (جلسة أو "تذكرني") نخفي شاشة كلمة المرور من أول رسمة — الـ loading بس اللي تظهر
+  var passed = false;
+  try { passed = sessionStorage.getItem('finauth_session') === '1' || Date.now() < parseInt(localStorage.getItem('finauth_remember_until') || '0', 10); } catch (e) {}
+  if (passed) document.documentElement.classList.add('auth-pass');
   function el(id) { return document.getElementById(id); }
   function place() {
     // الديسكتوب: التبويبات على الجنب → الـ Splash يغطي منطقة المحتوى (تحت الهيدر وجنب القائمة)
@@ -143,6 +147,8 @@ try {
   timer = setInterval(place, 350);
   document.addEventListener('DOMContentLoaded', place);
   window.addEventListener('resize', place);
+  // لو لازم كلمة مرور: الـ loading تظهر لحظة وبعدها شاشة الدخول (مش العكس)
+  if (!passed) setTimeout(function() { window._splashMark('all'); }, 500);
   setTimeout(reallyHide, 15000);   // حماية: لو السحابة ما ردّتش خالص ما نفضلش عالقين
 })();
 </script>
