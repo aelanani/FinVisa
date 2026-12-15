@@ -480,7 +480,20 @@ html.auth-pass #authOverlay { display: none !important; }
 #splashScreen .splash-icon { animation: spLogoIn .9s var(--pl-spring) both, spFloat 7s ease-in-out .9s infinite !important; backface-visibility: hidden; }
 #splashScreen .splash-icon::after { animation-duration: 3.6s; animation-timing-function: linear; opacity: .8; }
 #splashScreen .splash-icon::before { animation-duration: 60s; opacity: .6; }
-#splashScreen .splash-icon .mz-glow, #splashScreen .splash-icon svg * { animation-name: none !important; }
 #splashScreen .splash-dots::after { animation-duration: 2.4s; animation-timing-function: ease-in-out; }
 .sp-step i { animation: none; opacity: .6; }
 .sp-step.ok i { opacity: 1; }
+
+/* ══════════════════════════════════════════════════════════════
+   حركة الـ Splash محمية من "تقليل الحركة" في النظام (القاعدة العامة بتخلّي أي أنيميشن .01ms)
+   !important + shorthand كامل + عناصر على الـ GPU عشان تفضل شغالة حتى والصفحة بتحمّل
+   ══════════════════════════════════════════════════════════════ */
+#splashScreen::before { animation: spAura 7s ease-in-out infinite !important; will-change: transform, opacity; }
+#splashScreen .splash-icon { animation: spLogoIn .9s var(--pl-spring) both, spFloat 6s ease-in-out .9s infinite !important; will-change: transform; transform: translateZ(0); }
+#splashScreen .splash-icon::after  { animation: spSpin 2.6s linear infinite !important; will-change: transform; }
+#splashScreen .splash-icon::before { animation: spSpinR 40s linear infinite !important; will-change: transform; }
+#splashScreen .splash-dots::after  { animation: plLoad 2.2s ease-in-out infinite !important; will-change: transform; }
+#splashScreen .splash-title, #splashScreen .splash-subtitle, #splashScreen .splash-dots, #splashScreen .splash-steps { animation-duration: .7s !important; animation-iteration-count: 1 !important; }
+/* القرص جوه اللوجو بيلف تاني (بطيء وناعم) — اللمعة والنبض الداخلي فاضلين مقفولين عشان الوميض */
+#splashScreen .mz-logo .mz-dial { animation: mzDial 10s linear infinite !important; }
+#splashScreen .mz-logo .mz-glow, #splashScreen .mz-logo circle { animation: none !important; }
