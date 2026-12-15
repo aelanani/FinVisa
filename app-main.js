@@ -4514,7 +4514,7 @@ function _moBuildHtml(tab, all) {
     M.past.slice().reverse().forEach(k => {
       const cards = _moSortedVisa(state[k].visa).map(v => { const req = parseNum(v.required), paid = parseNum(v.paidAmount); return { n: v.name, req, paid: (v.paid && !paid) ? req : paid, pct: parseNum(v.pointsPct), pts: req * parseNum(v.pointsPct) / 100 }; }).filter(c => c.req > 0 || c.paid > 0).sort((a, b) => _moSortActive() ? 0 : b.paid - a.paid);
       const paid = cards.reduce((s2, c) => s2 + c.paid, 0), req = cards.reduce((s2, c) => s2 + c.req, 0), rem = Math.max(0, req - paid);
-      const rows = cards.map(c => { const st = (c.req > 0 && c.paid >= c.req) ? 'paid' : c.paid > 0 ? 'partial' : 'due'; const _sub = [c.req > 0 && st !== 'paid' ? 'من ' + fmt(c.req) : '', c.pct ? '🎁 ' + (c.pts < 0 ? '-' : '') + fmt(Math.round(Math.abs(c.pts))) + ' نقطة (' + c.pct + '%)' : ''].filter(Boolean).join(' · '); return _moRow(c.n, fmt(c.paid), _sub, st); }).join('');
+      const rows = cards.map(c => { const st = (c.req > 0 && c.paid >= c.req) ? 'paid' : c.paid > 0 ? 'partial' : 'due'; const _sub = [c.req > 0 && st !== 'paid' ? '<b style="color:var(--danger)">المتبقي ' + fmt(Math.round(Math.max(0, c.req - c.paid))) + '</b> من ' + fmt(c.req) : '', c.pct ? '🎁 ' + (c.pts < 0 ? '-' : '') + fmt(Math.round(Math.abs(c.pts))) + ' نقطة (' + c.pct + '%)' : ''].filter(Boolean).join(' · '); return _moRow(c.n, fmt(c.paid), _sub, st); }).join('');
       out.push(_moMonth(_moLabel(k), !cards.length ? 'mute' : rem > 0 ? 'partial' : 'paid', cards.length ? [['مسدد', fmt(Math.round(paid))], ['كروت', String(cards.length)], ['المتبقي', fmt(Math.round(rem)), rem > 0 ? 'var(--danger)' : 'var(--accent2)']].concat(_moPtsStat(k)) : [['الحالة', 'لسه مفيش سداد مسجّل']], rows, false, k === lastKey));
     });
     return out.join('') + _futHtml();
@@ -6147,7 +6147,7 @@ function renderDueDates() {
         <div class="di-name">${esc(it.displayName)}</div>
         <div class="di-type">${it.type}${it.dueLbl ? ' · ' + it.dueLbl : ''}</div>
       </div>
-      <div class="due-amount" style="color:${amtColor}">${amtPrefix}${fmt(it.amount)}</div>
+      <div class="due-amount" style="color:${amtColor}">${amtPrefix}${fmt(it.amount)}${(it.type === '💳 فيزا' && !it.done) ? '<small style="display:block;font-size:.6rem;font-weight:700;color:var(--danger);line-height:1.2">متبقي</small>' : ''}</div>
       <div class="due-when" style="display:flex;flex-direction:column;align-items:center;gap:4px"><span title="${_fzTitle(it)}" style="background:${whenBg};color:${whenColor};padding:2px 8px;border-radius:6px">${whenText}</span>${actionBtn}</div>
     </div>`;
   }).join('') + '</div>';
@@ -8921,7 +8921,7 @@ function renderDueDropdownContent() {
       <div class="due-row" ${hasDetail ? `onclick="toggleDueGroupDetail('${detailId}')" style="cursor:pointer"` : (_jk ? `onclick="dueJumpTo('${_jk}', ${_ji})" style="cursor:pointer"` : '')}>
         <div class="due-day-badge" style="background:${urgBg};color:${urgColor}"><span class="dd-num">${it.day}</span><span class="dd-lbl">${it.yearlyWeekday || it.weekdayLbl || dueWeekdayAr(it.day)}</span></div>
         <div class="due-info"><div class="di-name">${esc(it.displayName)}</div><div class="di-type">${it.type}${it.dueLbl ? ' · ' + it.dueLbl : ''}${chevHtml}</div></div>
-        <div class="due-amount" style="color:${amtColor}">${it.custom ? '' : (it.isIncome?'+':'')+fmt(it.amount)}</div>
+        <div class="due-amount" style="color:${amtColor}">${it.custom ? '' : (it.isIncome?'+':'')+fmt(it.amount)}${(it.type === '💳 فيزا' && !it.done && !it.custom) ? '<small style="display:block;font-size:.6rem;font-weight:700;color:var(--danger);line-height:1.2">متبقي</small>' : ''}</div>
         <div class="due-when" style="display:flex;flex-direction:column;align-items:center;gap:4px"><span title="${_fzTitle(it)}" style="background:${whenBg};color:${whenColor};padding:2px 8px;border-radius:6px">${whenText}</span>${actionBtn}</div>
       </div>
       ${detailHtml}

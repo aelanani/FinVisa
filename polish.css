@@ -373,8 +373,8 @@ body.splash-on .tabs { pointer-events: none; }
 
 #splashScreen {
   position: fixed; left: 0; right: 0; bottom: 0;
-  top: var(--splash-top, calc(var(--header-h) + clamp(38px, 4.5vw, 46px)));
-  inset-inline: 0; z-index: 90;               /* تحت الهيدر (200) والتبويبات (100) */
+  top: var(--splash-top, var(--header-h));
+  z-index: 90;               /* تحت الهيدر (200) والتبويبات (100) */
   display: block; gap: 0; overflow: hidden;
   background: radial-gradient(90% 75% at 50% 46%, color-mix(in srgb, var(--accent) 9%, var(--bg)) 0%, var(--bg) 72%);
   transition: opacity .7s var(--pl-ease), transform .7s var(--pl-ease);
@@ -443,4 +443,9 @@ body.splash-on .tabs { pointer-events: none; }
   #splashScreen .splash-icon { width: 92px; height: 92px; margin: -46px 0 0 -46px; }
   #splashScreen .splash-meta { top: calc(50% + 64px); }
   #splashScreen .splash-title { font-size: 1.5rem; }
+}
+
+/* ديسكتوب: القائمة الجانبية ظاهرة وسليمة، والـ Splash بس على منطقة المحتوى */
+@media (min-width: 900px) {
+  #splashScreen { left: auto; right: auto; inset-inline: var(--side-w) 0; }
 }
