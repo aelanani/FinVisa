@@ -65,7 +65,7 @@ try {
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/12.13.0/firebase-auth.js">
 <link rel="manifest" href="manifest.json">
 <link rel="stylesheet" href="style.css?v=44e990a1">
-<link rel="stylesheet" href="polish.css?v=3767f0e6">
+<link rel="stylesheet" href="polish.css?v=63a5c82e">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs><linearGradient id="mzTile" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--lg-t1)"/><stop offset="1" style="stop-color:var(--lg-t2)"/></linearGradient><linearGradient id="mzMetal" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--lg-b2)"/><stop offset="1" style="stop-color:var(--lg-b3)"/></linearGradient><radialGradient id="mzGlow"><stop offset="0" style="stop-color:var(--lg-glow)"/><stop offset="1" style="stop-color:var(--lg-glow);stop-opacity:0"/></radialGradient></defs></svg>
@@ -99,8 +99,8 @@ try {
     setTimeout(function() { if (splash.parentNode) splash.parentNode.removeChild(splash); }, 520);
   }
   // أقل مدة عرض ~0.5 ثانية عشان ما يومّضش
-  window._hideSplash = function() { setTimeout(reallyHide, Math.max(0, 500 - (Date.now() - t0))); };
-  setTimeout(reallyHide, 2500);
+  window._hideSplash = function() { setTimeout(reallyHide, Math.max(0, 1300 - (Date.now() - t0))); };
+  setTimeout(reallyHide, 3200);
 })();
 </script>
 
@@ -1829,7 +1829,7 @@ document.addEventListener('DOMContentLoaded', () => applyLanguage(APP_LANG));
 
 <div class="toast" id="toast"></div>
 
-<script defer src="app-main.js?v=04e923de"></script>
+<script defer src="app-main.js?v=6a309c26"></script>
 
 <script defer src="theme-ui.js?v=051f32d4"></script>
 
@@ -1935,7 +1935,7 @@ if ("serviceWorker" in navigator) {
 <script defer src="sync-status.js?v=cd98008a"></script>
 
 <script defer src="ui-text.js?v=78d88449"></script>
-<script defer src="polish.js?v=e569f10b"></script>
+<script defer src="polish.js?v=3a786317"></script>
 <script defer src="early-boot.js?v=8341ed9c"></script>
 </body>
 </html>

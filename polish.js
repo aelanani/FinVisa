@@ -65,6 +65,7 @@
     scale: P('M12 4v16M7 20h10M5 8h14M5 8l-2.500 6a3 3 0 0 0 5 0zM19 8l-2.500 6a3 3 0 0 0 5 0z'),
     book:  P('M4 5.500A1.500 1.500 0 0 1 5.500 4H11v16H5.500A1.500 1.500 0 0 0 4 21.500zM20 5.500A1.500 1.500 0 0 0 18.500 4H13v16h5.500a1.500 1.500 0 0 1 1.500 1.500z'),
     kbd:   '<rect x="2.500" y="6" width="19" height="12" rx="2.500"/>' + P('M6.500 10h.01M10 10h.01M14 10h.01M17.500 10h.01M7.500 14h9'),
+    user:  '<circle cx="12" cy="8" r="4"/>' + P('M4 21a8 8 0 0 1 16 0'),
     pic:   '<rect x="3" y="4.500" width="18" height="15" rx="2.500"/><circle cx="9" cy="10" r="1.500"/>' + P('m21 16-5-5-8.500 8.500')
   };
   // إيموجي → [اسم الأيقونة, لون دلالي اختياري]
@@ -80,7 +81,7 @@
     '⚙': ['gear'], '⏰': ['clock'], '⏱': ['clock'], '🕐': ['clock'], '🕘': ['clock'], 'ℹ': ['info', 'info'], '❓': ['help'], '➕': ['plus'],
     '🔑': ['key'], '🔗': ['link'], '💡': ['bulb', 'warn'], '📷': ['cam'], '📱': ['phone'], '💻': ['laptop'], '⚡': ['bolt', 'warn'],
     '✨': ['spark'], '♡': ['heart'], '🧡': ['heart'], '↩': ['undo'], '☰': ['menu'], '🌐': ['globe'], '💼': ['brief'], '🏷': ['tag'],
-    '🏁': ['flag'], '📏': ['ruler'], '⚖': ['scale'], '🖼': ['pic'], '📖': ['book'], '📍': ['pin'], '⌨': ['kbd'], '🏥': ['bank'], '🔥': ['bolt', 'bad']
+    '🏁': ['flag'], '📏': ['ruler'], '⚖': ['scale'], '🖼': ['pic'], '📖': ['book'], '👤': ['user'], '📍': ['pin'], '⌨': ['kbd'], '🏥': ['bank'], '🔥': ['bolt', 'bad']
   };
   var keys = Object.keys(M).sort(function (a, b) { return b.length - a.length; });
   // أي إيموجي تانية (اللي مالهاش أيقونة) بنلفّها بس عشان نخفّف تشبّعها
@@ -90,7 +91,7 @@
 
   function mk(ch, name, kind) {
     var s = document.createElement('span');
-    s.className = 'pl-ic'; s.setAttribute('aria-hidden', 'true'); s.setAttribute('data-e', ch);
+    s.className = 'pl-ic'; s.setAttribute('aria-hidden', 'true'); s.setAttribute('data-e', ch); s.setAttribute('data-n', name);
     if (kind) s.setAttribute('data-k', kind);
     s.innerHTML = '<svg viewBox="0 0 24 24" focusable="false">' + I[name] + '</svg><i class="pl-t">' + ch + '</i>';
     return s;

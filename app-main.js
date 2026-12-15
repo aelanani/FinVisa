@@ -9952,7 +9952,7 @@ function restoreImages() {
         btn.id = 'signOutBtn';
         btn.title = user.displayName || user.email;
         btn.className = 'hbtn';
-        btn.style.cssText = 'gap:6px;border-color:#e8e8e8;background:#f8f8f8;font-size:0.72rem;color:#555;';
+        btn.style.cssText = 'gap:6px;font-size:0.72rem;';
         btn.innerHTML = (user.photoURL ? `<img src="${user.photoURL}" width="20" height="20" style="border-radius:50%">` : '👤') + '<span class="hbtn-text"> خروج</span>';
         btn.onclick = window._googleSignOut;
         actionsDiv.insertBefore(btn, actionsDiv.firstChild);
