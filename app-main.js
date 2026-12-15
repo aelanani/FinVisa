@@ -9298,7 +9298,7 @@ function renderCertTimeline() {
     }
     const typeLabel = { fixed: 'ثابتة', decreasing: 'متناقصة', variable: 'متغيرة' }[c.type] || 'ثابتة';
     const totalRem = c.daysLeft > 0 ? parseNum(c.amount) + c.monthly * Math.min(c.daysLeft/30, 1) : 0;
-    return `<div class="cert-tl-item" style="background:${bgColor};border-color:${color}40">
+    return `<div class="cert-tl-item" style="background:${bgColor};border-color:color-mix(in srgb,${color} 28%,transparent)">
       <div class="cert-tl-progress" style="width:${c.daysLeft>0?Math.min(100,Math.round((1-c.daysLeft/365)*100)):100}%;background:${color}"></div>
       <div class="cert-tl-days" style="color:${color}">
         <div class="cert-tl-days-num">${c.daysLeft >= 0 ? c.daysLeft : '—'}</div>

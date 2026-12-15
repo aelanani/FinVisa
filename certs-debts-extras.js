@@ -118,7 +118,7 @@
       else { color = 'var(--accent2)'; bg = 'var(--surface)'; bbg = 'var(--border)'; bcol = 'var(--accent2)'; label = 'بعد ' + x.n + ' شهر'; }
       var pct = x.tot > 0 ? Math.max(0, Math.min(100, Math.round((1 - x.rem / x.tot) * 100))) : 0;
       var endTxt = x.end ? '🏁 تخلص: ' + months[x.end.getMonth()] + ' ' + x.end.getFullYear() : '';
-      return '<div class="cert-tl-item" style="background:' + bg + ';border-color:' + color + '40"><div class="cert-tl-progress" style="width:' + pct + '%;background:' + color + '"></div>' +
+      return '<div class="cert-tl-item" style="background:' + bg + ';border-color:color-mix(in srgb,' + color + ' 28%,transparent)"><div class="cert-tl-progress" style="width:' + pct + '%;background:' + color + '"></div>' +
         '<div class="cert-tl-days" style="color:' + color + '"><div class="cert-tl-days-num">' + (x.n == null ? '—' : x.n) + '</div><div class="cert-tl-days-lbl">قسط</div></div>' +
         '<div class="cert-tl-info"><div class="cert-tl-name" data-no-i18n>' + E(x.d.name || 'مديونية') + '</div>' +
         '<div class="cert-tl-sub">القسط: <strong style="color:var(--accent2)">' + fm(parseNum(x.d.monthly)) + ' ج</strong> | المتبقي: <strong>' + fm(x.rem) + ' ج</strong> | سُدّد ' + pct + '%</div>' +

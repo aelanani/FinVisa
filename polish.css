@@ -1,0 +1,262 @@
+/* ═══════════════════════════════════════════════════════════════════
+   polish.css — طبقة التوحيد البصري (تتحمّل بعد style.css)
+   ١) ألوان دلالية هادئة موحّدة لكل ثيم  ٢) مستويات سطوح (card → tile → sunken)
+   ٣) أيقونات موحّدة (stroke واحد، لون واحد)  ٤) حركة ناعمة موحّدة
+   مفيش حاجة هنا بتغيّر منطق التطبيق — CSS بس + polish.js للأيقونات.
+   ═══════════════════════════════════════════════════════════════════ */
+
+/* ─── ١) توكنز: ألوان دلالية (نجاح/خطر/تنبيه/معلومة/نقاط) لكل ثيم ─── */
+:root {
+  --pl-ok: #1c8a63;  --pl-bad: #c9453a;  --pl-warn: #b7791f;  --pl-info: #2f6fb5;  --pl-points: #7a55c7;
+  --pl-ease: cubic-bezier(.22, .61, .36, 1);          /* خروج ناعم */
+  --pl-spring: cubic-bezier(.34, 1.4, .64, 1);        /* ارتداد خفيف */
+  --pl-t-fast: .14s; --pl-t: .24s; --pl-t-slow: .42s;
+  --pl-tile: color-mix(in srgb, var(--text) 4%, var(--card));       /* مربعات داخل الكارت */
+  --pl-tile-hover: color-mix(in srgb, var(--text) 7%, var(--card));
+  --pl-sunken: color-mix(in srgb, var(--text) 2.5%, var(--bg));     /* حقول الإدخال */
+  --pl-line: color-mix(in srgb, var(--text) 10%, transparent);
+  --pl-line-strong: color-mix(in srgb, var(--text) 18%, transparent);
+}
+:root[data-theme="claudedark"] { --pl-ok:#86bfa0; --pl-bad:#e5766b; --pl-warn:#d9ac5b; --pl-info:#7aa7d9; --pl-points:#b9a3e6; }
+:root[data-theme="midnight"]   { --pl-ok:#5fd4a0; --pl-bad:#f08a8a; --pl-warn:#e8b85c; --pl-info:#6cb4f5; --pl-points:#b3a2f0; }
+:root[data-theme="emerald"]    { --pl-ok:#4cd6a4; --pl-bad:#f08a80; --pl-warn:#eab75a; --pl-info:#6fb7c9; --pl-points:#b6a8e6; }
+:root[data-theme="blackgold"]  { --pl-ok:#9ccf9a; --pl-bad:#ee7d72; --pl-warn:#dfb455; --pl-info:#8fb0d4; --pl-points:#c2a9d9; }
+:root[data-theme="claude"]     { --pl-ok:#3f8460; --pl-bad:#c0392b; --pl-warn:#a8761f; --pl-info:#3d6fa3; --pl-points:#7a5bb8; }
+
+/* ─── ٢) الكروت والمربعات الداخلية: نفس السطح ونفس الحد في كل مكان ─── */
+/* ملخص الشهر: كان أبيض شفاف على الداكن (amber/purple مكانوش متغطيين) → رمادي فاتح ونص مش باين */
+:root:is([data-theme="claudedark"],[data-theme="midnight"],[data-theme="emerald"],[data-theme="blackgold"]) .summary-card,
+:root:is([data-theme="claudedark"],[data-theme="midnight"],[data-theme="emerald"],[data-theme="blackgold"]) .summary-card.amber,
+:root:is([data-theme="claudedark"],[data-theme="midnight"],[data-theme="emerald"],[data-theme="blackgold"]) .summary-card.purple {
+  background: var(--card) !important;
+  border-color: var(--border) !important;
+  backdrop-filter: none; -webkit-backdrop-filter: none;
+  box-shadow: none;
+}
+.summary-card { border-inline-start-width: 3px; transition: border-color var(--pl-t) var(--pl-ease), background var(--pl-t) var(--pl-ease), transform var(--pl-t) var(--pl-ease); }
+.summary-card:hover { transform: translateY(-1px); box-shadow: none; }
+.summary-card .summary-label, .summary-label { color: var(--text2); font-weight: 600; }
+.summary-card.amber  { border-inline-start-color: var(--pl-warn); }
+.summary-card.red    { border-inline-start-color: var(--pl-bad); }
+.summary-card.green  { border-inline-start-color: var(--pl-ok); }
+.summary-card.blue   { border-inline-start-color: var(--pl-info); }
+.summary-card.purple { border-inline-start-color: var(--pl-points); }
+
+/* بطاقات الملخص العلوية مكتوبة inline بخلفية بيضاء شفافة → نعدّلها للداكن */
+:root:is([data-theme="claudedark"],[data-theme="midnight"],[data-theme="emerald"],[data-theme="blackgold"]) [style*="rgba(255,255,255,0.55)"] {
+  background: var(--card) !important; border: 1px solid var(--border) !important; border-inline-end-width: 3px !important;
+  backdrop-filter: none !important; -webkit-backdrop-filter: none !important; box-shadow: none !important;
+  transition: background var(--pl-t) var(--pl-ease), border-color var(--pl-t) var(--pl-ease), transform var(--pl-t) var(--pl-ease);
+}
+:root:is([data-theme="claudedark"],[data-theme="midnight"],[data-theme="emerald"],[data-theme="blackgold"]) [style*="rgba(255,255,255,0.55)"]:hover { background: var(--pl-tile) !important; transform: translateY(-1px); }
+#summaryCards [style*="rgba(255,255,255,0.55)"] { border-radius: 14px !important; padding: 11px 13px !important; }
+
+/* المربعات الصغيرة (المطلوب/المتبقي/القسط/الإجمالي): سطح واحد بدل الأسود الصريح */
+.cc-stat, .debt-fig, .fin-st .cc-stat {
+  background: var(--pl-tile); border: 1px solid var(--pl-line); border-radius: 12px;
+  transition: background var(--pl-t) var(--pl-ease), border-color var(--pl-t) var(--pl-ease);
+}
+.cc-stat:hover, .debt-fig:hover { background: var(--pl-tile-hover); border-color: var(--pl-line-strong); }
+/* المربع الرئيسي (أول مربع): تدرّج لوني واحد من حالة الكارت بنفس النسبة دايمًا */
+.fin-st .cc-stats .cc-stat:first-child,
+.debt-fig-main {
+  background: color-mix(in srgb, var(--st) 7%, var(--card));
+  border-color: color-mix(in srgb, var(--st) 26%, var(--pl-line));
+}
+.fin-st .cc-stats .cc-stat:first-child b,
+.debt-fig-main b { color: color-mix(in srgb, var(--st) 38%, var(--text)); }
+/* ألوان الحالة نفسها: أهدى وأقرب لباقي الألوان (بدل أحمر/أخضر/برتقالي صريحين) */
+:root:is([data-theme="claudedark"],[data-theme="midnight"],[data-theme="emerald"],[data-theme="blackgold"]) .fin-st[style*="#ef4444"] { --st: var(--pl-bad) !important; }
+:root:is([data-theme="claudedark"],[data-theme="midnight"],[data-theme="emerald"],[data-theme="blackgold"]) .fin-st[style*="#f59e0b"] { --st: var(--pl-warn) !important; }
+:root:is([data-theme="claudedark"],[data-theme="midnight"],[data-theme="emerald"],[data-theme="blackgold"]) .fin-st[style*="#10b981"] { --st: var(--pl-ok) !important; }
+.fin-st { border-inline-start-width: 3px; box-shadow: none; }
+.fin-st:hover { transform: none; }
+
+/* بنفسجي #7c3aed الصريح (inline) → بنفسجي هادي متناسق في الداكن */
+:root:is([data-theme="claudedark"],[data-theme="midnight"],[data-theme="emerald"],[data-theme="blackgold"]) [style*="color:#7c3aed"] { color: var(--pl-points) !important; }
+:root:is([data-theme="claudedark"],[data-theme="midnight"],[data-theme="emerald"],[data-theme="blackgold"]) [style*="solid #7c3aed"] { border-color: var(--pl-points) !important; }
+:root:is([data-theme="claudedark"],[data-theme="midnight"],[data-theme="emerald"],[data-theme="blackgold"]) [style*="solid #b85c3a"] { border-color: var(--pl-bad) !important; }
+:root:is([data-theme="claudedark"],[data-theme="midnight"],[data-theme="emerald"],[data-theme="blackgold"]) [style*="color:#b85c3a"] { color: var(--pl-bad) !important; }
+
+/* checkbox مخصّص لتحديد الكروت (كان أبيض صريح على الداكن) */
+.cc-head > input[type="checkbox"] {
+  -webkit-appearance: none; appearance: none; flex: 0 0 auto; width: 18px !important; height: 18px !important;
+  display: inline-grid; place-content: center; cursor: pointer; margin-top: 2px;
+  background: var(--pl-sunken); border: 1.5px solid var(--pl-line-strong); border-radius: 6px;
+  transition: background var(--pl-t) var(--pl-ease), border-color var(--pl-t) var(--pl-ease), transform var(--pl-t) var(--pl-spring);
+}
+.cc-head > input[type="checkbox"]:hover { border-color: var(--accent); }
+.cc-head > input[type="checkbox"]:active { transform: scale(.88); }
+.cc-head > input[type="checkbox"]:checked { background: var(--accent); border-color: var(--accent); }
+.cc-head > input[type="checkbox"]::after {
+  content: ""; width: 9px; height: 5px; border: 2px solid #fff; border-top: 0; border-inline-end: 0;
+  transform: rotate(-45deg) scale(0); transition: transform var(--pl-t) var(--pl-spring); margin-top: -2px;
+}
+.cc-head > input[type="checkbox"]:checked::after { transform: rotate(-45deg) scale(1); }
+
+/* ─── كارت الدفع السريع + الحقول ─── */
+.visa-quick-pay { border-color: var(--pl-line-strong); border-radius: 14px; background: transparent; }
+.cell-input, select.cell-input, .visa-quick-pay input {
+  background: var(--pl-sunken); border: 1px solid var(--pl-line); border-radius: 10px;
+  transition: border-color var(--pl-t) var(--pl-ease), box-shadow var(--pl-t) var(--pl-ease), background var(--pl-t) var(--pl-ease);
+}
+.cell-input:hover { border-color: var(--pl-line-strong); }
+.cell-input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 20%, transparent); outline: none; background: var(--pl-sunken); }
+.cell-input::placeholder { color: color-mix(in srgb, var(--muted) 85%, transparent); }
+
+/* ─── شارة البنك: أهدى وبحجم/زاوية ثابتة ─── */
+.bank-badge {
+  width: 38px; height: 38px; border-radius: 12px; display: inline-flex; align-items: center; justify-content: center;
+  font-weight: 800; letter-spacing: 0; color: rgba(255,255,255,.96);
+  filter: saturate(.62) brightness(.94);
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.14), 0 1px 2px rgba(0,0,0,.25);
+  transition: filter var(--pl-t) var(--pl-ease), transform var(--pl-t) var(--pl-spring);
+}
+.cc-card:hover .bank-badge { filter: saturate(.85) brightness(1); transform: scale(1.04); }
+
+/* ─── الشارات (معلق/جزئي/مضمونة…) ─── */
+.cc-sub .badge, .debt-badge, .badge {
+  display: inline-flex; align-items: center; gap: 5px; border-radius: 999px; font-weight: 600; line-height: 1.5;
+  box-shadow: none; transition: background var(--pl-t) var(--pl-ease), color var(--pl-t) var(--pl-ease);
+}
+.debt-badge { padding: 2px 10px; }
+.debt-st-unpaid .debt-badge, .debt-card.debt-st-unpaid .debt-badge { color: var(--pl-bad); background: color-mix(in srgb, var(--pl-bad) 13%, transparent); border: 1px solid color-mix(in srgb, var(--pl-bad) 30%, transparent); }
+.debt-st-paid .debt-badge { color: var(--pl-ok); background: color-mix(in srgb, var(--pl-ok) 13%, transparent); border: 1px solid color-mix(in srgb, var(--pl-ok) 30%, transparent); }
+.debt-st-partial .debt-badge { color: var(--pl-warn); background: color-mix(in srgb, var(--pl-warn) 13%, transparent); border: 1px solid color-mix(in srgb, var(--pl-warn) 30%, transparent); }
+/* نقاط/مكافآت: بنفسجي واحد هادي بدل #7c3aed الصريح */
+.cc-stat[style*="124,58,237"] { background: color-mix(in srgb, var(--pl-points) 12%, var(--card)) !important; border-color: color-mix(in srgb, var(--pl-points) 30%, transparent) !important; }
+.cc-stat[style*="124,58,237"] b { color: var(--pl-points) !important; }
+
+/* ─── الأزرار والـ chips: ارتفاع وزاوية وحركة واحدة ─── */
+.chips-bar > button, .chips-bar > select, .chips-bar > .chip, .chips-bar > .btn-add, .chips-bar > .collapse-all-btn {
+  display: inline-flex !important; align-items: center; gap: 6px; min-height: 32px;
+  border-radius: 999px !important; border: 1px solid var(--pl-line-strong) !important;
+  background: var(--pl-tile) !important; color: var(--text2) !important; font-weight: 600;
+  transition: background var(--pl-t) var(--pl-ease), border-color var(--pl-t) var(--pl-ease), color var(--pl-t) var(--pl-ease), transform var(--pl-t) var(--pl-spring) !important;
+}
+.chips-bar > button:hover, .chips-bar > select:hover { background: var(--pl-tile-hover) !important; color: var(--text) !important; border-color: color-mix(in srgb, var(--accent) 45%, var(--pl-line-strong)) !important; }
+.chips-bar > button:active { transform: scale(.96) !important; }
+/* الزر المميّز (تصفير الكل / سداد) = لون الأكسنت الهادي مش أبيض صريح */
+.chips-bar > button[style*="#fff"], .chips-bar > button[style*="255,255,255"] { color: var(--text) !important; }
+.chips-bar > .btn-add, .chips-bar > button.btn-add { background: color-mix(in srgb, var(--accent) 14%, var(--card)) !important; color: var(--accent) !important; border-color: color-mix(in srgb, var(--accent) 38%, transparent) !important; }
+
+.vq-add, .vq-rest, .debt-act, .btn-danger-sm, .month-nav-new {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  border-radius: 11px; font-weight: 700; min-height: 34px;
+  transition: background var(--pl-t) var(--pl-ease), color var(--pl-t) var(--pl-ease), border-color var(--pl-t) var(--pl-ease), transform var(--pl-t) var(--pl-spring);
+}
+.vq-add { background: color-mix(in srgb, var(--accent) 88%, #000); color: #fff; border: 0; }
+.vq-add:hover { background: var(--accent); transform: translateY(-1px); }
+.vq-rest { background: var(--pl-tile); color: var(--text2); border: 1px solid var(--pl-line-strong); }
+.vq-rest:hover { background: var(--pl-tile-hover); color: var(--text); }
+.debt-act { background: var(--pl-tile); border: 1px solid var(--pl-line-strong); color: var(--text2); }
+.debt-act:hover { background: var(--pl-tile-hover); color: var(--text); border-color: color-mix(in srgb, var(--accent) 50%, var(--pl-line-strong)); }
+.debt-act-pay { background: color-mix(in srgb, var(--accent) 13%, var(--card)); color: var(--accent); border-color: color-mix(in srgb, var(--accent) 38%, transparent); }
+.debt-act-pay:hover { background: color-mix(in srgb, var(--accent) 22%, var(--card)); color: var(--accent); }
+.debt-act-del:hover, .btn-danger-sm:hover { color: var(--pl-bad); border-color: color-mix(in srgb, var(--pl-bad) 55%, transparent); background: color-mix(in srgb, var(--pl-bad) 12%, var(--card)); }
+.btn-danger-sm { background: transparent; border: 1px solid transparent; color: var(--muted); width: 28px; min-height: 28px; padding: 0; }
+.debt-actions { gap: 8px; }
+
+/* ─── الشريط العلوي للمديونيات / الأقسام ─── */
+.page-sticky-bar .psb-chip, .page-sticky-bar [class*="chip"] {
+  border-radius: 999px; background: var(--pl-tile); border: 1px solid var(--pl-line); font-weight: 600;
+}
+.section-card { border-radius: var(--radius-lg); border: 1px solid var(--border); box-shadow: none; }
+.section-header { transition: background var(--pl-t) var(--pl-ease); }
+.section-header:hover { background: color-mix(in srgb, var(--text) 3%, transparent); }
+.section-title { display: inline-flex; align-items: center; gap: 8px; }
+
+/* ─── التايم لاين/المواعيد: كانت بألوان فاتحة ثابتة جوه الـ inline style ─── */
+:root:is([data-theme="claudedark"],[data-theme="midnight"],[data-theme="emerald"],[data-theme="blackgold"]) [style*="#fdf0ec"] {
+  background: color-mix(in srgb, var(--pl-bad) 15%, var(--card)) !important; color: var(--pl-bad) !important;
+}
+:root:is([data-theme="claudedark"],[data-theme="midnight"],[data-theme="emerald"],[data-theme="blackgold"]) [style*="#fdf5e6"] {
+  background: color-mix(in srgb, var(--pl-warn) 15%, var(--card)) !important; color: var(--pl-warn) !important;
+}
+:root:is([data-theme="claudedark"],[data-theme="midnight"],[data-theme="emerald"],[data-theme="blackgold"]) [style*="#f2f2f2"] {
+  background: var(--pl-tile) !important; color: var(--muted) !important;
+}
+.due-row, .due-urg-row, .due-timeline-row {
+  background: var(--card); border: 1px solid var(--pl-line) !important; border-radius: 14px; box-shadow: none !important;
+  transition: background var(--pl-t) var(--pl-ease), border-color var(--pl-t) var(--pl-ease), transform var(--pl-t) var(--pl-ease);
+}
+.due-row:hover { background: var(--pl-tile); border-color: var(--pl-line-strong) !important; transform: translateX(-2px); }
+.due-day-badge { border-radius: 12px; }
+.due-info .di-type { color: var(--muted); }
+
+/* شريط التقدم: ناعم وبحركة امتلاء */
+.debt-progress, .progress-wrap { background: color-mix(in srgb, var(--text) 8%, transparent); border-radius: 999px; overflow: hidden; }
+.debt-progress-bar, .progress-bar, .progress-fill { background: linear-gradient(90deg, color-mix(in srgb, var(--pl-ok) 80%, #000), var(--pl-ok)); border-radius: 999px; transition: width .7s var(--pl-ease); }
+
+/* ─── الشريط الجانبي ─── */
+.sidebar a, .sidebar .tab, .tabs .tab, .drawer .tab {
+  border-radius: 12px; transition: background var(--pl-t) var(--pl-ease), color var(--pl-t) var(--pl-ease), transform var(--pl-t) var(--pl-spring);
+}
+.tab .tab-svg, .tab lord-icon { transition: transform var(--pl-t) var(--pl-spring), stroke var(--pl-t) var(--pl-ease); }
+.tab:hover .tab-svg { transform: scale(1.08); }
+.tab.active { font-weight: 700; }
+
+/* ─── زرار الإضافة السريعة ─── */
+#quickAddFab, .quick-add-fab, .qa-fab { filter: saturate(.8); transition: transform var(--pl-t) var(--pl-spring), filter var(--pl-t) var(--pl-ease); }
+#quickAddFab:hover, .quick-add-fab:hover, .qa-fab:hover { filter: saturate(1); transform: translateY(-2px); }
+
+/* ═══ ٣) الأيقونات الموحّدة (بتتحط من polish.js مكان الإيموجي الملوّنة) ═══ */
+.pl-ic {
+  display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto;
+  width: 1.12em; height: 1.12em; vertical-align: -0.2em; margin-inline: .12em;
+  color: var(--pl-c, currentColor); line-height: 1;
+  transition: color var(--pl-t) var(--pl-ease), transform var(--pl-t) var(--pl-spring);
+}
+.pl-ic > svg { width: 100%; height: 100%; display: block; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.pl-ic > svg .f { fill: currentColor; stroke: none; }
+.pl-ic > .pl-t { display: none; }                         /* النص الأصلي محفوظ للـ textContent */
+.pl-ic[data-k="ok"]   { --pl-c: var(--pl-ok); }
+.pl-ic[data-k="bad"]  { --pl-c: var(--pl-bad); }
+.pl-ic[data-k="warn"] { --pl-c: var(--pl-warn); }
+.pl-ic[data-k="info"] { --pl-c: var(--pl-info); }
+.pl-ic[data-k="pts"]  { --pl-c: var(--pl-points); }
+button:hover > .pl-ic, .tab:hover .pl-ic, .debt-act:hover .pl-ic { transform: scale(1.1); }
+/* إيموجي غير مترجمة لأيقونة: نخفّف تشبّعها عشان متنشازش */
+.pl-emo { filter: saturate(.55) contrast(.95); opacity: .92; }
+.cc-sub .pl-ic, .cc-stat .pl-ic, .debt-meta .pl-ic { width: 1.05em; height: 1.05em; }
+.section-title .pl-ic { width: 1.25em; height: 1.25em; color: var(--accent); }
+.cc-stat[style*="124,58,237"] .pl-ic { color: var(--pl-points); }
+
+/* ═══ ٤) حركة ناعمة عامة ═══ */
+@keyframes plFadeUp { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes plFade   { from { opacity: 0; } to { opacity: 1; } }
+.page.active { animation: plFadeUp .36s var(--pl-ease) both; }
+.modal-overlay.active > *, .bgt-overlay.open > *, .modal-overlay.show > * { animation: plFadeUp .28s var(--pl-ease) both; }
+a, .hbtn, .tab, .cc-card, .item-card, .fin-card, .debt-card, .section-card, .chip, input, select, textarea, summary, details {
+  transition-property: background-color, border-color, color, box-shadow, transform, opacity, filter;
+  transition-duration: var(--pl-t); transition-timing-function: var(--pl-ease);
+}
+.cc-card, .item-card, .fin-card { transition-property: background-color, border-color, box-shadow, opacity; }
+.cc-card:hover { border-color: var(--pl-line-strong); }
+.cc-chevron { transition: transform var(--pl-t) var(--pl-spring), background var(--pl-t) var(--pl-ease), color var(--pl-t) var(--pl-ease); }
+.cc-body { transition: grid-template-rows var(--pl-t-slow) var(--pl-ease), opacity var(--pl-t) var(--pl-ease); }
+:focus-visible { outline: 2px solid color-mix(in srgb, var(--accent) 70%, transparent); outline-offset: 2px; border-radius: 8px; }
+button:focus-visible, .tab:focus-visible { outline-offset: 3px; }
+
+/* سكرول ناعم ورفيع */
+html { scroll-behavior: smooth; }
+* { scrollbar-width: thin; scrollbar-color: var(--pl-line-strong) transparent; }
+::-webkit-scrollbar { width: 9px; height: 9px; }
+::-webkit-scrollbar-thumb { background: var(--pl-line-strong); border-radius: 999px; border: 2px solid transparent; background-clip: content-box; }
+::-webkit-scrollbar-thumb:hover { background: color-mix(in srgb, var(--text) 30%, transparent); background-clip: content-box; border: 2px solid transparent; }
+::selection { background: color-mix(in srgb, var(--accent) 35%, transparent); }
+
+@media (prefers-reduced-motion: reduce) {
+  .page.active, .modal-overlay > *, .bgt-overlay > * { animation: none !important; }
+  *, *::before, *::after { transition-duration: .01ms !important; scroll-behavior: auto !important; }
+}
+
+/* شريط الملخص العلوي: ٣ أعمدة متساوية دايمًا، وأصغر شوية على الموبايل */
+#summaryCards > div[style*="repeat(3"] { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
+@media (max-width: 520px) {
+  #summaryCards [style*="rgba(255,255,255,0.55)"] { padding: 9px 9px !important; border-radius: 12px !important; }
+  #summaryCards [id^="sc-"] { font-size: .86rem !important; }
+}
+#summaryCards { display: block; }
+#summaryCards > div[style*="repeat(3"] { width: 100%; }
+@media (max-width: 520px) { #summaryCards > div[style*="repeat(3"] { gap: 8px !important; } #summaryCards [id^="sc-"] { text-overflow: clip !important; } }
