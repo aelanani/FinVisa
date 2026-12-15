@@ -4524,7 +4524,17 @@ function _moBuildHtml(tab, all) {
     M.past.slice().reverse().forEach(k => {
       const rec = H[k] || {}; const names = Object.keys(rec).filter(n => rec[n] > 0).sort((a, b) => rec[b] - rec[a]);
       const tot = names.reduce((s2, n) => s2 + rec[n], 0);
-      out.push(_moMonth(_moLabel(k), names.length ? 'info' : 'mute', names.length ? [['استخدام', fmt(Math.round(tot))], ['محافظ', String(names.length)]] : [['الحالة', 'لسه ما اتسجلش']], names.map(n => _moRow(n, fmt(rec[n]), '', 'none')).join(''), false, k === lastKey));
+      // المتبقي لكل محفظة = الحد الحالي − استخدام الشهر
+      const _lim = n => { const w = (globalWallets || []).find(x => (x.name || '').trim() === String(n).trim()); return w ? parseNum(w.limit) : 0; };
+      let avTot = 0, hasLim = false;
+      const wRows = names.map(n => {
+        const lim = _lim(n), av = lim - rec[n];
+        if (lim > 0) { hasLim = true; avTot += av; }
+        const sub = lim > 0 ? '<b style="color:' + (av < 0 ? 'var(--danger)' : 'var(--accent2)') + '">المتبقي ' + fmt(Math.round(av)) + '</b> من ' + fmt(lim) : '';
+        return _moRow(n, fmt(rec[n]), sub, 'none');
+      }).join('');
+      const wStats = names.length ? [['استخدام', fmt(Math.round(tot))], ['محافظ', String(names.length)]].concat(hasLim ? [['المتبقي', fmt(Math.round(avTot)), avTot < 0 ? 'var(--danger)' : 'var(--accent2)']] : []) : [['الحالة', 'لسه ما اتسجلش']];
+      out.push(_moMonth(_moLabel(k), names.length ? 'info' : 'mute', wStats, wRows, false, k === lastKey));
     });
     return (Object.keys(H).length ? '' : '<div class="cc-sub" style="margin-bottom:10px">السجل بيبدأ من أول بند تضيفه لأي محفظة بعد التحديث ده (الشهور اللي فاتت مش محفوظة).</div>') + out.join('');
   }
@@ -4566,9 +4576,11 @@ window.monthsOverviewOpen = function (tab, all) {
     '<label class="cc-sub" style="display:flex;align-items:center;gap:6px;margin:0 0 10px"><input type="checkbox" id="moAll" ' + (all ? 'checked' : '') + ' style="accent-color:var(--accent)"> عرض كل الشهور (الافتراضي آخر 6)</label>' +
     '<div>' + _moBuildHtml(tab, all) + '</div></div>';
   document.body.appendChild(w);
+  const _moEsc = e => { if (e.key === 'Escape') { w.remove(); document.removeEventListener('keydown', _moEsc); } };
+  document.addEventListener('keydown', _moEsc);
   w.addEventListener('click', ev => {
     const t = ev.target;
-    if (t === w || t.id === 'moClose') { w.remove(); return; }
+    if (t === w || (t.closest && t.closest('#moClose'))) { w.remove(); document.removeEventListener('keydown', _moEsc); return; }
     const tabBtn = t.closest('[data-t]'); if (tabBtn) { window.monthsOverviewOpen(tabBtn.dataset.t, document.getElementById('moAll').checked); return; }
     const head = t.closest('.cc-head'); if (head) head.closest('.cc-card').classList.toggle('cc-open');
   });
@@ -6886,9 +6898,17 @@ function _vxSwapAnim(els, dir) {
 // سكرول ناعم للعنصر النشط في شريط أفقي (مع الحفاظ على مكان السكرول قبل إعادة الرسم)
 function _vxCenterActive(sc, act, prevLeft) {
   if (!sc || !act) return;
-  if (prevLeft != null) sc.scrollLeft = prevLeft;
-  const d = (act.getBoundingClientRect().left + act.offsetWidth / 2) - (sc.getBoundingClientRect().left + sc.offsetWidth / 2);
-  if (Math.abs(d) > 1) sc.scrollBy({ left: d, behavior: prevLeft != null ? 'smooth' : 'auto' });
+  // instant (بدل smooth) عشان إعادة الرسم المتكررة وقت المزامنة ما تقطعش الحركة وتسيب الشهر مقطوع على الحافة
+  const fix = () => {
+    if (!sc.isConnected || !act.isConnected) return;
+    const sr = sc.getBoundingClientRect(), ar = act.getBoundingClientRect();
+    if (!sr.width) return;
+    const d = (ar.left + ar.width / 2) - (sr.left + sr.width / 2);
+    if (Math.abs(d) > 1) sc.scrollTo({ left: sc.scrollLeft + d, behavior: 'instant' });
+  };
+  if (prevLeft != null) sc.scrollTo({ left: prevLeft, behavior: 'instant' });
+  fix(); requestAnimationFrame(fix); setTimeout(fix, 300);
+  if (window.ResizeObserver) { const ro = new ResizeObserver(() => { if (sc.clientWidth) { fix(); ro.disconnect(); } }); ro.observe(sc); setTimeout(() => ro.disconnect(), 4000); }
 }
 function bgtRender() {
   bgtBackfillDates();

@@ -65,7 +65,7 @@ try {
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/12.13.0/firebase-auth.js">
 <link rel="manifest" href="manifest.json">
 <link rel="stylesheet" href="style.css?v=44e990a1">
-<link rel="stylesheet" href="polish.css?v=6446c084">
+<link rel="stylesheet" href="polish.css?v=b3dfcf84">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs><linearGradient id="mzTile" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--lg-t1)"/><stop offset="1" style="stop-color:var(--lg-t2)"/></linearGradient><linearGradient id="mzMetal" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--lg-b2)"/><stop offset="1" style="stop-color:var(--lg-b3)"/></linearGradient><radialGradient id="mzGlow"><stop offset="0" style="stop-color:var(--lg-glow)"/><stop offset="1" style="stop-color:var(--lg-glow);stop-opacity:0"/></radialGradient></defs></svg>
@@ -104,7 +104,7 @@ try {
     // الموبايل: التبويبات درج مخفي → الـ Splash تحت الهيدر على العرض كله
     var s = el('splashScreen'), h = document.querySelector('.header');
     if (!s) { clearInterval(timer); return; }
-    if (h) { var b = h.getBoundingClientRect().bottom; if (b > 0) s.style.setProperty('--splash-top', Math.round(b) + 'px'); }
+    // (الـ Splash شاشة كاملة، مفيش حاجة تتحسب)
   }
   function reallyHide() {
     if (done) return; done = true; clearInterval(timer);
@@ -1038,7 +1038,26 @@ document.addEventListener('DOMContentLoaded', () => applyLanguage(APP_LANG));
   pill.addEventListener('click', function () { later(function () { var f = document.getElementById('fabAdd'); if (f) f.click(); }); });
   foot.appendChild(circ); foot.appendChild(pill); tabs.appendChild(foot);
 
-  btn.addEventListener('click', function () { circ.textContent = themeGlyph(); document.body.classList.toggle('nav-open'); });
+  // ديسكتوب: إخفاء/إظهار القائمة (بيتحفظ)، موبايل: الدرج المنزلق
+  var KEY = 'vaultNavCollapsed';
+  function isDesk() { return window.innerWidth >= 900; }
+  function applyCollapsed(on, save) {
+    document.body.classList.toggle('nav-collapsed', !!on);
+    var t = on ? 'إظهار القائمة (Ctrl+B)' : 'إخفاء القائمة (Ctrl+B)';
+    btn.title = t; btn.setAttribute('aria-label', t); btn.setAttribute('aria-expanded', on ? 'false' : 'true');
+    if (save) { try { localStorage.setItem(KEY, on ? '1' : '0'); } catch (e) {} }
+  }
+  try { applyCollapsed(localStorage.getItem(KEY) === '1', false); } catch (e) { applyCollapsed(false, false); }
+  btn.addEventListener('click', function () {
+    circ.textContent = themeGlyph();
+    if (isDesk()) applyCollapsed(!document.body.classList.contains('nav-collapsed'), true);
+    else document.body.classList.toggle('nav-open');
+  });
+  document.addEventListener('keydown', function (e) {
+    if (!(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey || String(e.key).toLowerCase() !== 'b' || !isDesk()) return;
+    var el = e.target; if (el && (/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) || el.isContentEditable)) return;
+    e.preventDefault(); applyCollapsed(!document.body.classList.contains('nav-collapsed'), true);
+  });
   bd.addEventListener('click', close);
   tabs.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('.tab')) close(); });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') close(); });
@@ -1872,7 +1891,7 @@ document.addEventListener('DOMContentLoaded', () => applyLanguage(APP_LANG));
 
 <div class="toast" id="toast"></div>
 
-<script defer src="app-main.js?v=2f37e57e"></script>
+<script defer src="app-main.js?v=806e13a6"></script>
 
 <script defer src="theme-ui.js?v=051f32d4"></script>
 

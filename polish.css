@@ -369,12 +369,11 @@ button:hover > .pl-ic[data-n="card"], button:hover > .pl-ic[data-n="plus"] { tra
 @keyframes spPulse  { 0%,100% { transform: scale(1); opacity: .45; } 50% { transform: scale(1.5); opacity: 1; } }
 
 /* التبويبات متشافة بس مقفولة لحد ما البيانات توصل */
-body.splash-on .tabs { pointer-events: none; }
+
 
 #splashScreen {
-  position: fixed; left: 0; right: 0; bottom: 0;
-  top: var(--splash-top, var(--header-h));
-  z-index: 90;               /* تحت الهيدر (200) والتبويبات (100) */
+  position: fixed; inset: 0;
+  z-index: 9999;                              /* شاشة كاملة لوحدها فوق كل حاجة */               /* تحت الهيدر (200) والتبويبات (100) */
   display: block; gap: 0; overflow: hidden;
   background: radial-gradient(90% 75% at 50% 46%, color-mix(in srgb, var(--accent) 9%, var(--bg)) 0%, var(--bg) 72%);
   transition: opacity .7s var(--pl-ease), transform .7s var(--pl-ease);
@@ -445,7 +444,26 @@ body.splash-on .tabs { pointer-events: none; }
   #splashScreen .splash-title { font-size: 1.5rem; }
 }
 
-/* ديسكتوب: القائمة الجانبية ظاهرة وسليمة، والـ Splash بس على منطقة المحتوى */
+
+/* ══════════════════════════════════════════════════════════════
+   قائمة جانبية قابلة للإخفاء على الديسكتوب (زي Claude) — زر ☰ في الهيدر + Ctrl+B
+   ══════════════════════════════════════════════════════════════ */
 @media (min-width: 900px) {
-  #splashScreen { left: auto; right: auto; inset-inline: var(--side-w) 0; }
+  :root .nav-toggle {
+    display: inline-flex; align-items: center; justify-content: center; align-self: center;
+    width: 38px; height: 38px; margin-inline-end: 6px; flex: 0 0 auto; padding: 0;
+    border: 0; border-radius: 10px; background: transparent; color: var(--text2, var(--text)); cursor: pointer;
+    transition: background .2s var(--pl-ease), color .2s, transform .2s var(--pl-spring);
+  }
+  :root .nav-toggle:hover { background: color-mix(in srgb, var(--text) 9%, transparent); color: var(--text); }
+  :root .nav-toggle:active { transform: scale(.92); }
+  :root .nav-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  :root .nav-toggle svg { width: 20px; height: 20px; }
+
+  :root .tabs { transition: transform .32s var(--pl-ease), opacity .25s ease, visibility 0s linear 0s; }
+  :root .content { transition: margin .32s var(--pl-ease); }
+
+  body.nav-collapsed .tabs { transform: translateX(100%); opacity: 0; visibility: hidden; pointer-events: none; transition: transform .32s var(--pl-ease), opacity .25s ease, visibility 0s linear .32s; }
+  html[dir="ltr"] body.nav-collapsed .tabs { transform: translateX(-100%); }
+  body.nav-collapsed .content { margin-inline-start: 0; }
 }
