@@ -10029,6 +10029,7 @@ function restoreImages() {
           window._lastSyncAt = Date.now();
           setFbStatus('☁️ متزامن', 'var(--accent2)', 'var(--surface)', 'var(--border)');
           _doPageInit();
+          try { window._splashMark && window._splashMark('sync'); } catch (e) {}
         } else {
           window._lastSyncAt = Date.now();
           setFbStatus('☁️ متزامن', 'var(--accent2)', 'var(--surface)', 'var(--border)');
@@ -10048,6 +10049,7 @@ function restoreImages() {
       }, () => {
         setFbStatus('📴 بدون إنترنت', '#922b18', '#fdf0ec', '#fecaca');
         if (!fbLoaded) { fbLoaded = true; loadState(); _doPageInit(); }
+        try { window._splashMark && window._splashMark('all'); } catch (e) {}
       });
 
       // ── Firebase للميزانية (budget) ──
@@ -10091,6 +10093,7 @@ function restoreImages() {
           }
         }
         bgtFbLoaded = true;
+        try { window._splashMark && window._splashMark('bgt'); } catch (e) {}
         setBgtStatus('☁️ متزامن', 'var(--accent2)', 'var(--surface)', 'var(--border)');
         if (hasPendingLocalEdit) return;
         if (fbLoaded && typeof updateHeaderStats === 'function') updateHeaderStats();
@@ -10100,6 +10103,7 @@ function restoreImages() {
       }, () => {
         setBgtStatus('📴 بدون إنترنت', '#922b18', '#fdf0ec', '#fecaca');
         if (!bgtFbLoaded) { bgtFbLoaded = true; bgtLoad(); }
+        try { window._splashMark && window._splashMark('all'); } catch (e) {}
       });
 
 
@@ -10198,6 +10202,7 @@ function restoreImages() {
     loadState();
     if (!bgtFbLoaded) { bgtFbLoaded = true; bgtLoad(); }
     _doPageInit();
+    try { window._splashMark && window._splashMark('all'); } catch (e) {}
   }
 })();
 
@@ -10209,6 +10214,7 @@ function _enterLocalMode() {
   setBgtStatus('💾 محلي فقط', '#8b6020', '#fdf5e6', '#e8c87a');
   loadState();
   if (!bgtFbLoaded) { bgtFbLoaded = true; bgtLoad(); }
+  try { window._splashMark && window._splashMark('all'); } catch (e) {}
   const actionsDiv = document.querySelector('.header-actions');
   if (actionsDiv && !document.getElementById('linkAccountBtn')) {
     const btn = document.createElement('button');
@@ -10237,7 +10243,7 @@ function _doPageInit() {
     return;
   }
   window._pageInitDone = true;
-  try { _doPageInitFull(); } finally { try { if (window._hideSplash) window._hideSplash(); } catch (e) {} }
+  try { _doPageInitFull(); } finally { try { window._splashMark && window._splashMark('page'); } catch (e) {} }
 }
 function _doPageInitFull() {
   // تأكد إن currentMonth محدد صح

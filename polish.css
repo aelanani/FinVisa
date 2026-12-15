@@ -355,3 +355,92 @@ button:hover > .pl-ic[data-n="card"], button:hover > .pl-ic[data-n="plus"] { tra
 #signOutBtn { background: var(--pl-tile) !important; color: var(--text) !important; border: 1px solid var(--pl-line-strong) !important; border-radius: 12px; transition: background var(--pl-t) var(--pl-ease), transform var(--pl-t) var(--pl-spring) !important; }
 #signOutBtn:hover { background: var(--pl-tile-hover) !important; transform: translateY(-1px); }
 #signOutBtn img { border-radius: 50%; box-shadow: 0 0 0 2px var(--pl-line-strong); }
+
+/* ══════════════════════════════════════════════════════════════
+   Splash v2 — الهيدر والتبويبات فوق وظاهرين، واللوجو متحرّك في نص منطقة المحتوى
+   بيفضل لحد ما المزامنة تخلص، وبعدها يتشال بنعومة من غير blur
+   ══════════════════════════════════════════════════════════════ */
+@keyframes spLogoIn { from { opacity: 0; transform: scale(.6) translateY(14px); } to { opacity: 1; transform: none; } }
+@keyframes spFloat  { 0%,100% { transform: translateY(0) scale(1); } 50% { transform: translateY(-9px) scale(1.035); } }
+@keyframes spSpin   { to { transform: rotate(360deg); } }
+@keyframes spSpinR  { to { transform: rotate(-360deg); } }
+@keyframes spAura   { 0%,100% { opacity: .55; transform: translate(-50%,-50%) scale(.92); } 50% { opacity: 1; transform: translate(-50%,-50%) scale(1.1); } }
+@keyframes spRise   { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+@keyframes spPulse  { 0%,100% { transform: scale(1); opacity: .45; } 50% { transform: scale(1.5); opacity: 1; } }
+
+/* التبويبات متشافة بس مقفولة لحد ما البيانات توصل */
+body.splash-on .tabs { pointer-events: none; }
+
+#splashScreen {
+  position: fixed; left: 0; right: 0; bottom: 0;
+  top: var(--splash-top, calc(var(--header-h) + clamp(38px, 4.5vw, 46px)));
+  inset-inline: 0; z-index: 90;               /* تحت الهيدر (200) والتبويبات (100) */
+  display: block; gap: 0; overflow: hidden;
+  background: radial-gradient(90% 75% at 50% 46%, color-mix(in srgb, var(--accent) 9%, var(--bg)) 0%, var(--bg) 72%);
+  transition: opacity .7s var(--pl-ease), transform .7s var(--pl-ease);
+  will-change: opacity;
+}
+#splashScreen.hiding { opacity: 0; transform: scale(1.015); filter: none; pointer-events: none; }
+
+/* هالة بتتنفّس ورا اللوجو */
+#splashScreen::before {
+  content: ""; position: absolute; left: 50%; top: 50%; width: min(420px, 90vw); height: min(420px, 90vw);
+  border-radius: 50%; pointer-events: none; transform: translate(-50%,-50%);
+  background: radial-gradient(circle, color-mix(in srgb, var(--accent) 34%, transparent) 0%, transparent 66%);
+  animation: spAura 3.4s ease-in-out infinite;
+}
+
+/* اللوجو في نص المنطقة بالظبط */
+#splashScreen .splash-icon {
+  position: absolute; left: 50%; top: 50%; width: 124px; height: 124px; margin: -62px 0 0 -62px; z-index: 1;
+  animation: spLogoIn .9s var(--pl-spring) both, spFloat 4s ease-in-out .9s infinite !important;
+}
+#splashScreen .splash-icon svg { width: 100% !important; height: 100% !important; animation: none !important; }
+#splashScreen .splash-icon::after {            /* حلقة دوّارة بتتبع التقدم */
+  content: ""; position: absolute; inset: -22px; border-radius: 50%; pointer-events: none;
+  background: conic-gradient(from 0deg, transparent 0 58%, var(--accent) 100%);
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2px));
+          mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2px));
+  animation: spSpin 1.7s linear infinite;
+}
+#splashScreen .splash-icon::before {           /* حلقة تانية متقطّعة بتلف عكسها */
+  content: ""; position: absolute; inset: -38px; border-radius: 50%; pointer-events: none;
+  border: 1.5px dashed color-mix(in srgb, var(--accent2) 55%, transparent);
+  animation: spSpinR 14s linear infinite;
+}
+
+/* النصوص تحت اللوجو (اللوجو هو نص الشاشة، النصوص تنزل منه) */
+#splashScreen .splash-meta {
+  position: absolute; left: 0; right: 0; top: calc(50% + 92px); z-index: 1;
+  display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 0 16px; text-align: center;
+}
+#splashScreen .splash-title { font-size: 1.9rem; margin: 0; animation: spRise .7s var(--pl-ease) .3s both; }
+#splashScreen .splash-subtitle { margin: 0; min-height: 1.4em; animation: spRise .7s var(--pl-ease) .45s both; transition: color .3s; }
+#splashScreen .splash-dots {
+  width: 140px; height: 4px; margin-top: 6px; border-radius: 99px; overflow: hidden; position: relative;
+  background: color-mix(in srgb, var(--text) 10%, transparent); animation: spRise .6s var(--pl-ease) .6s both;
+}
+#splashScreen .splash-dot { display: none; }
+#splashScreen .splash-dots::after {
+  content: ""; position: absolute; inset: 0 auto 0 0; width: 40%; border-radius: inherit;
+  background: linear-gradient(90deg, transparent, var(--accent), var(--accent2), transparent);
+  animation: plLoad 1.3s var(--pl-ease) infinite;
+}
+
+/* شيبس حالة المزامنة */
+#splashScreen .splash-steps { display: flex; gap: 8px; margin-top: 10px; animation: spRise .6s var(--pl-ease) .75s both; }
+.sp-step {
+  display: inline-flex; align-items: center; gap: 7px; padding: 5px 12px; border-radius: 99px;
+  font: 700 .72rem 'Cairo', sans-serif; color: var(--muted);
+  background: color-mix(in srgb, var(--surface) 80%, transparent); border: 1px solid var(--border);
+  transition: color .4s, border-color .4s, background .4s;
+}
+.sp-step i { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); opacity: .5; animation: spPulse 1.2s ease-in-out infinite; transition: background .4s; }
+.sp-step.ok { color: var(--text); border-color: color-mix(in srgb, var(--accent2) 55%, var(--border)); background: color-mix(in srgb, var(--accent2) 12%, var(--surface)); }
+.sp-step.ok i { background: var(--accent2); opacity: 1; animation: none; box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent2) 25%, transparent); }
+
+@media (max-height: 520px) {
+  #splashScreen .splash-icon { width: 92px; height: 92px; margin: -46px 0 0 -46px; }
+  #splashScreen .splash-meta { top: calc(50% + 64px); }
+  #splashScreen .splash-title { font-size: 1.5rem; }
+}
