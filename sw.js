@@ -5,7 +5,7 @@
 
 // اسم الكاش جديد (Vault) عشان الهوية الجديدة (الاسم + اللوجو + الأيقونات + الثيم الرمادي) تتحمّل فريش،
 // وبيتمسح الكاش القديم تلقائيًا في حدث activate
-const CACHE_NAME = 'vault-79fb24';
+const CACHE_NAME = 'vault-84405d';
 const OFFLINE_URL = 'index.html';
 
 // الملفات التي يتم تخزينها فور التثبيت (App Shell)
@@ -13,7 +13,7 @@ const PRECACHE_ASSETS = [
   './',
   './index.html',
   './style.css?v=44e990a1',
-  './polish.css?v=c8cfd46f',
+  './polish.css?v=1a36a140',
   './manifest.json',
   './icon-192.png',
   './icon-512.png',
@@ -21,12 +21,12 @@ const PRECACHE_ASSETS = [
   './logo.svg',
   './favicon.svg',
   // BEGIN-JS-PRECACHE
-  './app-main.js?v=806e13a6',
-  './theme-ui.js?v=051f32d4',
+  './app-main.js?v=b0b1fbc7',
+  './theme-ui.js?v=41232a2b',
   './i18n-full.js?v=4b7aa0c1',
   './tabs-enhance.js?v=a5094891',
   './ux-layer.js?v=0470a18f',
-  './quick-add.js?v=c5884d54',
+  './quick-add.js?v=0be43254',
   './certs-debts-extras.js?v=4937d7b8',
   './i18n-extra.js?v=ff7a2fcd',
   './sync-status.js?v=cd98008a',

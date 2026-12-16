@@ -139,7 +139,7 @@
   }
 
   /* ── الإضافة الفعلية: بتعدّي على نفس دوال التطبيق عشان التحقق والحفظ والمزامنة تفضل زي ما هي ── */
-  function bad(msg) { const a = $('#uxQAAmt'); a.classList.add('ux-invalid'); a.focus(); if (typeof toast === 'function') toast('⚠️ ' + msg); if (navigator.vibrate) try { navigator.vibrate([20, 40, 20]); } catch (e) { /* ignore */ } }
+  function bad(msg) { const a = $('#uxQAAmt'); a.classList.add('ux-invalid'); a.focus(); if (typeof toast === 'function') toast('⚠️ ' + msg); if (navigator.vibrate && (!navigator.userActivation || navigator.userActivation.hasBeenActive)) try { navigator.vibrate([20, 40, 20]); } catch (e) { /* ignore */ } }
   function submit() {
     if (!target.id) return;
     const amt = evalAmt($('#uxQAAmt').value);

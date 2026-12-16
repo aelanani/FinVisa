@@ -1255,7 +1255,7 @@ function _enableCardDrag(gridRef, onDrop, opts) {
     grid.classList.add(opts.modeClass || 'drag-mode');
     card.classList.add('dragging');
     document.body.classList.add('no-select-drag');
-    if (navigator.vibrate) try { navigator.vibrate(12); } catch (e) {}
+    if (navigator.vibrate && (!navigator.userActivation || navigator.userActivation.hasBeenActive)) try { navigator.vibrate(12); } catch (e) {}
 
     // الكارت اللي بيتسحب بيمشي ورا الصباع/الماوس مباشرة (من غير أي transition)
     const place = () => {
@@ -4190,7 +4190,7 @@ const _origShowPage = typeof showPage === 'function' ? showPage : null;
 // ══════════════════════════════════════════
 // ── إحساس حي بسيط: اهتزاز خفيف جدًا مع أهم التفاعلات (تنقل بين تابات، سداد، تم) ──
 // بيشتغل بس على الأجهزة اللي بتدعم navigator.vibrate (أغلب الموبايلات)، ومحدش هيحس بيه على الديسكتوب
-function _liveHaptic(ms) { try { if (navigator.vibrate) navigator.vibrate(ms || 8); } catch(e) {} }
+function _liveHaptic(ms) { try { if (navigator.vibrate && (!navigator.userActivation || navigator.userActivation.hasBeenActive)) navigator.vibrate(ms || 8); } catch(e) {} }
 function _livePulse(el) { try { if (!el) return; el.classList.remove('live-pulse-success'); void el.offsetWidth; el.classList.add('live-pulse-success'); } catch(e) {} }
 function showPage(name, el) {
   _liveHaptic(6);

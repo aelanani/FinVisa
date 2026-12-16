@@ -1,6 +1,6 @@
 {
   "id": "/FinVisa/",
-  "name": "Vault — متابعة الفيزا والمحافظ والشهادات",
+  "name": "Vault",
   "short_name": "Vault",
   "description": "تطبيق شخصي (خزينة) لمتابعة كروت الفيزا والمحافظ والشهادات والمديونيات والميزانية، مع تنبيهات مواعيد السداد.",
   "lang": "ar",
@@ -9,8 +9,8 @@
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#EEF0F2",
-  "theme_color": "#1B1F24",
+  "background_color": "#1F2429",
+  "theme_color": "#1F2429",
   "categories": [
     "finance",
     "productivity"

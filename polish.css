@@ -497,3 +497,12 @@ html.auth-pass #authOverlay { display: none !important; }
 /* القرص جوه اللوجو بيلف تاني (بطيء وناعم) — اللمعة والنبض الداخلي فاضلين مقفولين عشان الوميض */
 #splashScreen .mz-logo .mz-dial { animation: mzDial 10s linear infinite !important; }
 #splashScreen .mz-logo .mz-glow, #splashScreen .mz-logo circle { animation: none !important; }
+
+/* ══════════════════════════════════════════════════════════════
+   Splash موحّد: لون ثابت = نفس لون شاشة تشغيل النظام (manifest) → تبان شاشة واحدة مش اتنتين
+   ومستقل عن ثيم التطبيق (الثيم بيظهر بعد ما الـ Splash تتشال)
+   ══════════════════════════════════════════════════════════════ */
+#splashScreen {
+  --bg: #1F2429; --text: #F3EFEA; --text2: #C8C3BC; --muted: #8F959C; --surface: #2A3037; --border: #3A424B;
+  background: radial-gradient(90% 75% at 50% 46%, color-mix(in srgb, var(--accent) 9%, #1F2429) 0%, #1F2429 72%);
+}

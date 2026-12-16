@@ -17,7 +17,7 @@ sw = root/'sw.js'; t = sw.read_text(encoding='utf-8')
 t = re.sub(r"'\./style\.css(\?v=[\w-]+)?',\n(  '\./polish\.css(\?v=[\w-]+)?',\n)?", f"'./style.css?v={css}',\n  './polish.css?v={pol}',\n", t)
 lst = ',\n'.join(f"  './{n}.js?v={v}'" for n, v in vers.items())
 t = re.sub(r'// BEGIN-JS-PRECACHE\n[\s\S]*?// END-JS-PRECACHE', lambda m: f'// BEGIN-JS-PRECACHE\n{lst}\n  // END-JS-PRECACHE', t)
-total = hashlib.sha1((''.join(vers.values()) + css + pol).encode()).hexdigest()[:6]
+total = hashlib.sha1((''.join(vers.values()) + css + pol + h(idx) + h(root/'manifest.json')).encode()).hexdigest()[:6]
 t = re.sub(r"const CACHE_NAME = '[^']*';", f"const CACHE_NAME = 'vault-{total}';", t)
 sw.write_text(t, encoding='utf-8')
 print('updated', len(vers), 'files; cache =', f'vault-{total}')

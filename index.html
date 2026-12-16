@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl" data-theme="light">
 <head>
+<style>html{background:#1F2429}</style>
 <script>
 // نطبّق الثيم المحفوظ فورًا (قبل ما أي CSS يترسم) عشان شاشة التحميل والصفحة كلها
 // تظهر بألوان الثيم الصح من أول لحظة، بدل ما تومض بالثيم الافتراضي (light) لحظة
@@ -48,7 +49,7 @@ try {
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="apple-touch-icon" sizes="192x192" href="icon-192.png">
-<meta name="theme-color" content="#3F4852">
+<meta name="theme-color" content="#1F2429">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -65,7 +66,7 @@ try {
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/12.13.0/firebase-auth.js">
 <link rel="manifest" href="manifest.json">
 <link rel="stylesheet" href="style.css?v=44e990a1">
-<link rel="stylesheet" href="polish.css?v=c8cfd46f">
+<link rel="stylesheet" href="polish.css?v=1a36a140">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs><linearGradient id="mzTile" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--lg-t1)"/><stop offset="1" style="stop-color:var(--lg-t2)"/></linearGradient><linearGradient id="mzMetal" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--lg-b2)"/><stop offset="1" style="stop-color:var(--lg-b3)"/></linearGradient><radialGradient id="mzGlow"><stop offset="0" style="stop-color:var(--lg-glow)"/><stop offset="1" style="stop-color:var(--lg-glow);stop-opacity:0"/></radialGradient></defs></svg>
@@ -74,7 +75,7 @@ try {
      SPLASH SCREEN
 ══════════════════════════════════════════ -->
 
-<div id="splashScreen">
+<div id="splashScreen" role="status" aria-live="polite" aria-busy="true">
   <div class="splash-icon">
     <svg class="mz-logo mz-lg" viewBox="0 0 100 100" width="92" height="92" role="img" aria-label="Vault"><rect width="100" height="100" rx="22" fill="url(#mzTile)"/><circle class="mz-glow" cx="50" cy="50" r="42" fill="url(#mzGlow)"/><rect x="4" y="29" width="92" height="42" rx="21" fill-opacity=".55" stroke-opacity=".6" stroke-width=".8" style="fill:var(--lg-b3);stroke:var(--lg-b2)"/><rect x="10" y="38.4" width="17" height="2.4" rx="1.2" fill-opacity=".7" style="fill:var(--lg-t1)"/><rect x="10" y="59.2" width="17" height="2.4" rx="1.2" fill-opacity=".7" style="fill:var(--lg-t1)"/><rect x="73" y="38.4" width="17" height="2.4" rx="1.2" fill-opacity=".7" style="fill:var(--lg-t1)"/><rect x="73" y="59.2" width="17" height="2.4" rx="1.2" fill-opacity=".7" style="fill:var(--lg-t1)"/><g transform="translate(50 50) scale(1.04) translate(-50 -50)"><circle cx="50" cy="50" r="31" stroke-opacity=".85" stroke-width="1" style="fill:url(#mzMetal);stroke:var(--lg-b1)"/><g class="mz-dial"><rect x="-3.9" y="-25.8" width="7.8" height="8.4" rx="1.3" transform="translate(50 50) rotate(0)" fill-opacity=".92" stroke-width=".5" style="fill:var(--lg-b1);stroke:var(--lg-b3)"/><rect x="-3.9" y="-25.8" width="7.8" height="8.4" rx="1.3" transform="translate(50 50) rotate(30)" fill-opacity=".92" stroke-width=".5" style="fill:var(--lg-b1);stroke:var(--lg-b3)"/><rect x="-3.9" y="-25.8" width="7.8" height="8.4" rx="1.3" transform="translate(50 50) rotate(60)" fill-opacity=".92" stroke-width=".5" style="fill:var(--lg-b1);stroke:var(--lg-b3)"/><rect x="-3.9" y="-25.8" width="7.8" height="8.4" rx="1.3" transform="translate(50 50) rotate(90)" fill-opacity=".92" stroke-width=".5" style="fill:var(--lg-b1);stroke:var(--lg-b3)"/><rect x="-3.9" y="-25.8" width="7.8" height="8.4" rx="1.3" transform="translate(50 50) rotate(120)" fill-opacity=".92" stroke-width=".5" style="fill:var(--lg-b1);stroke:var(--lg-b3)"/><rect x="-3.9" y="-25.8" width="7.8" height="8.4" rx="1.3" transform="translate(50 50) rotate(150)" fill-opacity=".92" stroke-width=".5" style="fill:var(--lg-b1);stroke:var(--lg-b3)"/><rect x="-3.9" y="-25.8" width="7.8" height="8.4" rx="1.3" transform="translate(50 50) rotate(180)" fill-opacity=".92" stroke-width=".5" style="fill:var(--lg-b1);stroke:var(--lg-b3)"/><rect x="-3.9" y="-25.8" width="7.8" height="8.4" rx="1.3" transform="translate(50 50) rotate(210)" fill-opacity=".92" stroke-width=".5" style="fill:var(--lg-b1);stroke:var(--lg-b3)"/><rect x="-3.9" y="-25.8" width="7.8" height="8.4" rx="1.3" transform="translate(50 50) rotate(240)" fill-opacity=".92" stroke-width=".5" style="fill:var(--lg-b1);stroke:var(--lg-b3)"/><rect x="-3.9" y="-25.8" width="7.8" height="8.4" rx="1.3" transform="translate(50 50) rotate(270)" fill-opacity=".92" stroke-width=".5" style="fill:var(--lg-b1);stroke:var(--lg-b3)"/><rect x="-3.9" y="-25.8" width="7.8" height="8.4" rx="1.3" transform="translate(50 50) rotate(300)" fill-opacity=".92" stroke-width=".5" style="fill:var(--lg-b1);stroke:var(--lg-b3)"/><rect x="-3.9" y="-25.8" width="7.8" height="8.4" rx="1.3" transform="translate(50 50) rotate(330)" fill-opacity=".92" stroke-width=".5" style="fill:var(--lg-b1);stroke:var(--lg-b3)"/></g><circle cx="57.43" cy="22.28" r="1.05" fill-opacity=".9" style="fill:var(--lg-s1)"/><circle cx="70.29" cy="29.71" r="1.05" fill-opacity=".9" style="fill:var(--lg-s1)"/><circle cx="77.72" cy="42.57" r="1.05" fill-opacity=".9" style="fill:var(--lg-s1)"/><circle cx="77.72" cy="57.43" r="1.05" fill-opacity=".9" style="fill:var(--lg-s1)"/><circle cx="70.29" cy="70.29" r="1.05" fill-opacity=".9" style="fill:var(--lg-s1)"/><circle cx="57.43" cy="77.72" r="1.05" fill-opacity=".9" style="fill:var(--lg-s1)"/><circle cx="42.57" cy="77.72" r="1.05" fill-opacity=".9" style="fill:var(--lg-s1)"/><circle cx="29.71" cy="70.29" r="1.05" fill-opacity=".9" style="fill:var(--lg-s1)"/><circle cx="22.28" cy="57.43" r="1.05" fill-opacity=".9" style="fill:var(--lg-s1)"/><circle cx="22.28" cy="42.57" r="1.05" fill-opacity=".9" style="fill:var(--lg-s1)"/><circle cx="29.71" cy="29.71" r="1.05" fill-opacity=".9" style="fill:var(--lg-s1)"/><circle cx="42.57" cy="22.28" r="1.05" fill-opacity=".9" style="fill:var(--lg-s1)"/><circle cx="50" cy="50" r="15.6" stroke-width=".9" style="fill:var(--lg-t1);stroke:var(--lg-b2)"/><circle cx="50" cy="50" r="12.4" stroke-width="1.5" style="fill:var(--lg-t2);stroke:var(--lg-s1)"/><circle cx="50" cy="50" r="10.4" fill-opacity=".30" style="fill:var(--lg-s2)"/><g transform="translate(50.5 50)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="fill:none;stroke:var(--lg-s1)"><circle cx="-2.4" cy="-2.7" r="3.1"/><path d="M0.7 -2.7C0.7 1.6 -0.7 4.4 -3.7 5.9"/><path d="M2.3 -3.9L4.6 -6V6"/></g></g></svg>
   </div>
@@ -99,6 +100,16 @@ try {
   // الهيدر والتبويبات فوقه وظاهرين طول الوقت، والـ Splash بيغطي منطقة المحتوى بس
   var t0 = Date.now(), done = false, flags = {}, timer = null, hideT = null;
   // لو داخل قبل كده (جلسة أو "تذكرني") نخفي شاشة كلمة المرور من أول رسمة — الـ loading بس اللي تظهر
+  // نصوص الـ Splash بلغة التطبيق
+  var LANG = 'ar'; try { LANG = localStorage.getItem('appLang') === 'en' ? 'en' : 'ar'; } catch (e) {}
+  var T = LANG === 'en'
+    ? { wait: 'Syncing with the cloud…', work: 'Syncing your data…', done: 'Synced ✓', local: 'Using data saved on this device', main: 'Transactions', bgt: 'Budget' }
+    : { wait: 'جاري المزامنة مع السحابة…', work: 'بنزامن بياناتك…', done: 'تمت المزامنة ✓', local: 'شغّال بالبيانات المحفوظة على جهازك', main: 'الحركات', bgt: 'الميزانية' };
+  (function () {
+    var m = document.getElementById('splashMsg'); if (m) m.textContent = T.wait;
+    var a = document.getElementById('spStepMain'), b = document.getElementById('spStepBgt');
+    if (a && a.lastChild) a.lastChild.textContent = T.main; if (b && b.lastChild) b.lastChild.textContent = T.bgt;
+  })();
   var passed = false;
   try { passed = sessionStorage.getItem('finauth_session') === '1' || Date.now() < parseInt(localStorage.getItem('finauth_remember_until') || '0', 10); } catch (e) {}
   if (passed) document.documentElement.classList.add('auth-pass');
@@ -114,8 +125,9 @@ try {
     if (done) return; done = true; clearInterval(timer);
     var splash = el('splashScreen');
     document.body.classList.remove('splash-on');
+    var tcm = el('splashThemeColor'); if (tcm && tcm.parentNode) tcm.parentNode.removeChild(tcm);
     if (!splash) return;
-    splash.classList.add('hiding');
+    splash.classList.add('hiding'); splash.setAttribute('aria-busy', 'false');
     setTimeout(function() { if (splash.parentNode) splash.parentNode.removeChild(splash); }, 800);
   }
   function scheduleHide(minMs) {
@@ -127,22 +139,26 @@ try {
     if (ok1 && flags.sync) ok1.classList.add('ok');
     if (ok2 && flags.bgt) ok2.classList.add('ok');
     if (flags.page && flags.sync && flags.bgt) {
-      if (msg) msg.textContent = 'تمت المزامنة ✓';
+      if (msg) msg.textContent = flags.local ? T.local : T.done;
       // نستنى الخطوط ورسمة الواجهة تخلص عشان ما نكشفش شاشة نص جاهزة
       var go = function() { requestAnimationFrame(function() { requestAnimationFrame(function() { scheduleHide(1500); }); }); };
       try { Promise.race([document.fonts.ready, new Promise(function(r) { setTimeout(r, 1500); })]).then(go, go); } catch (e) { go(); }
     } else if (msg && flags.page) {
-      msg.textContent = 'بنزامن بياناتك…';
+      msg.textContent = T.work;
     }
   }
   // k: 'page' (الواجهة اترسمت) | 'sync' (بيانات الحركات وصلت) | 'bgt' (الميزانية وصلت) | 'all' (محلي/أوفلاين/خطأ)
   window._splashMark = function(k) {
-    if (k === 'all') { flags.page = flags.sync = flags.bgt = true; } else { flags[k] = true; }
+    if (k === 'sync') flags.rs = true; if (k === 'bgt') flags.rb = true;
+    if (k === 'all') { flags.local = !(flags.rs && flags.rb); flags.page = flags.sync = flags.bgt = true; } else { flags[k] = true; }
     if (k === 'page' && navigator.onLine === false) { flags.sync = flags.bgt = true; }
     check();
   };
   // إخفاء مباشر (لشاشة تسجيل الدخول)
   window._hideSplash = function() { scheduleHide(500); };
+  // شريط الحالة يتلوّن بلون الـ Splash طول ما هي ظاهرة (ميتا إضافية قبل الأصلية، وبتتشال مع الـ Splash)
+  var tcMeta = document.createElement('meta'); tcMeta.name = 'theme-color'; tcMeta.content = '#1F2429'; tcMeta.id = 'splashThemeColor';
+  var firstTc = document.querySelector('meta[name="theme-color"]'); if (firstTc && firstTc.parentNode) firstTc.parentNode.insertBefore(tcMeta, firstTc); else document.head.appendChild(tcMeta);
   document.body.classList.add('splash-on');
   timer = setInterval(place, 350);
   document.addEventListener('DOMContentLoaded', place);
@@ -1897,9 +1913,9 @@ document.addEventListener('DOMContentLoaded', () => applyLanguage(APP_LANG));
 
 <div class="toast" id="toast"></div>
 
-<script defer src="app-main.js?v=806e13a6"></script>
+<script defer src="app-main.js?v=b0b1fbc7"></script>
 
-<script defer src="theme-ui.js?v=051f32d4"></script>
+<script defer src="theme-ui.js?v=41232a2b"></script>
 
 <!-- ══ EXPORT MODAL ══ -->
 <div id="exportModal" style="position:fixed;inset:0;z-index:8000;background:rgba(0,0,0,0.55);align-items:flex-end;justify-content:center" onclick="if(event.target===this)closeExportModal()">
@@ -1994,7 +2010,7 @@ if ("serviceWorker" in navigator) {
 }
 </script>
 <script defer src="ux-layer.js?v=0470a18f" id="ux-layer"></script>
-<script defer src="quick-add.js?v=c5884d54" id="quick-add"></script>
+<script defer src="quick-add.js?v=0be43254" id="quick-add"></script>
 <script defer src="certs-debts-extras.js?v=4937d7b8"></script>
 
 

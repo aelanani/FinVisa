@@ -52,7 +52,7 @@ function applyTheme(themeId) {
   const t = THEMES.find(t => t.id === themeId) || THEMES[0];
 
   // ── theme-color meta tag ──
-  const meta = document.querySelector('meta[name="theme-color"]');
+  const meta = document.querySelector('meta[name="theme-color"]:not(#splashThemeColor)');
   if (meta) meta.setAttribute('content', t.bg);
 
   // ── لوجو + favicon بألوان الثيم ──
