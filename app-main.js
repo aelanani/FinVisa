@@ -8833,7 +8833,9 @@ function renderDueDropdownContent() {
     const _ref = _alertRef(d);
     items.forEach(it => {
       if (it.exact) { _applyFz(it, _ref); return; }          // الأقساط: التواريخ محسوبة بدقة من getDebtNextDue
-      let du = it.day - todayDay; const overdue = !it.done && it.day < todayDay; if (du < 0) du += daysInMonth;
+      let du = it.day - todayDay; let overdue = !it.done && it.day < todayDay; if (du < 0) du += daysInMonth;
+      // كارت "السداد في الشهر القادم": المعاد أقرب تاريخ قادم ليوم السداد → مبيتحسبش متأخر (زي صفحة الفيزا ونافذة المواعيد)
+      if (it.nextMode) { overdue = false; du = Math.round((_visaDueNextDate(it.day, today) - todayMidnight0) / 86400000); }
       it.daysUntil = it.custom ? it.daysUntilOverride : (it.isYearly ? it.yearlyDaysUntil : du);
       it.overdue = it.custom ? it.overdueOverride : (it.isYearly ? false : overdue);
       if (it.type === '💳 فيزا' && it.overdue) it.daysLate = todayDay - it.day;
