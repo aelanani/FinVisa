@@ -4512,9 +4512,9 @@ function _moBuildHtml(tab, all) {
       fut.push(_moMonth(_moLabel(k), 'mute', [['متوقع', fmt(Math.round(names.reduce((s2, n) => s2 + est(n), 0)))]], names.map(n => _moRow(n, fmt(Math.round(est(n))), '', 'none', true)).join(''), true));
     });
     M.past.slice().reverse().forEach(k => {
-      const cards = _moSortedVisa(state[k].visa).map(v => { const req = parseNum(v.required), paid = parseNum(v.paidAmount); return { n: v.name, req, paid: (v.paid && !paid) ? req : paid, pct: parseNum(v.pointsPct), pts: req * parseNum(v.pointsPct) / 100 }; }).filter(c => c.req > 0 || c.paid > 0).sort((a, b) => _moSortActive() ? 0 : b.paid - a.paid);
+      const cards = _moSortedVisa(state[k].visa).map(v => { const req = parseNum(v.required), paid = parseNum(v.paidAmount); return { n: v.name, req, paid: (v.paid && !paid) ? req : paid, pct: parseNum(v.pointsPct), pts: req * parseNum(v.pointsPct) / 100, day: parseInt(v.dueDay) || 0, nm: !!_visaNextDueMode(v) }; }).filter(c => c.req > 0 || c.paid > 0).sort((a, b) => _moSortActive() ? 0 : b.paid - a.paid);
       const paid = cards.reduce((s2, c) => s2 + c.paid, 0), req = cards.reduce((s2, c) => s2 + c.req, 0), rem = Math.max(0, req - paid);
-      const rows = cards.map(c => { const st = (c.req > 0 && c.paid >= c.req) ? 'paid' : c.paid > 0 ? 'partial' : 'due'; const _sub = [c.req > 0 && st !== 'paid' ? '<b style="color:var(--danger)">المتبقي ' + fmt(Math.round(Math.max(0, c.req - c.paid))) + '</b> من ' + fmt(c.req) : '', c.pct ? '🎁 ' + (c.pts < 0 ? '-' : '') + fmt(Math.round(Math.abs(c.pts))) + ' نقطة (' + c.pct + '%)' : ''].filter(Boolean).join(' · '); return _moRow(c.n, fmt(c.paid), _sub, st); }).join('');
+      const rows = cards.map(c => { const st = (c.req > 0 && c.paid >= c.req) ? 'paid' : c.paid > 0 ? 'partial' : 'due'; const _sub = [c.day ? '📅 يوم السداد <b>' + c.day + '</b>' + (c.nm ? ' (الشهر القادم)' : '') : '', c.req > 0 && st !== 'paid' ? '<b style="color:var(--danger)">المتبقي ' + fmt(Math.round(Math.max(0, c.req - c.paid))) + '</b> من ' + fmt(c.req) : '', c.pct ? '🎁 ' + (c.pts < 0 ? '-' : '') + fmt(Math.round(Math.abs(c.pts))) + ' نقطة (' + c.pct + '%)' : ''].filter(Boolean).join(' · '); return _moRow(c.n, fmt(c.paid), _sub, st); }).join('');
       out.push(_moMonth(_moLabel(k), !cards.length ? 'mute' : rem > 0 ? 'partial' : 'paid', cards.length ? [['مسدد', fmt(Math.round(paid))], ['كروت', String(cards.length)], ['المتبقي', fmt(Math.round(rem)), rem > 0 ? 'var(--danger)' : 'var(--accent2)']].concat(_moPtsStat(k)) : [['الحالة', 'لسه مفيش سداد مسجّل']], rows, false, k === lastKey));
     });
     return out.join('') + _futHtml();
@@ -4558,7 +4558,7 @@ function _moBuildHtml(tab, all) {
       const pd = Math.max(parseNum((d.monthlyPaid || {})[k]), li >= 0 ? parseNum((lastArr[li].monthlyPaid || {})[k]) : 0, d.paid ? mon : 0);
       due += mon; paid += Math.min(pd, mon);
       const st = pd >= mon * 0.99 ? 'paid' : pd > 0 ? 'partial' : 'due';
-      return _moRow(d.name, fmt(mon), pd > 0 && st !== 'paid' ? 'مسدد ' + fmt(pd) : '', st);
+      return _moRow(d.name, fmt(mon), [parseInt(d.dueDay) > 0 ? '📅 يوم السداد <b>' + parseInt(d.dueDay) + '</b>' : '', pd > 0 && st !== 'paid' ? 'مسدد ' + fmt(pd) : ''].filter(Boolean).join(' · '), st);
     }).join('');
     const rem = Math.max(0, due - paid);
     out.push(_moMonth(_moLabel(k), !due ? 'mute' : rem > 0.5 ? 'due' : 'paid', due ? [['الأقساط', fmt(Math.round(due))], ['مسدد', fmt(Math.round(paid))], ['المتبقي', fmt(Math.round(rem)), rem > 0.5 ? 'var(--danger)' : 'var(--accent2)']] : [['الحالة', 'مفيش أقساط']], rows, false, k === lastKey));
