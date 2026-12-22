@@ -5,7 +5,7 @@
 
 // اسم الكاش جديد (Vault) عشان الهوية الجديدة (الاسم + اللوجو + الأيقونات + الثيم الرمادي) تتحمّل فريش،
 // وبيتمسح الكاش القديم تلقائيًا في حدث activate
-const CACHE_NAME = 'vault-745f42';
+const CACHE_NAME = 'vault-47c9ce';
 const OFFLINE_URL = 'index.html';
 
 // الملفات التي يتم تخزينها فور التثبيت (App Shell)
@@ -70,21 +70,20 @@ self.addEventListener('activate', (event) => {
   );
 });
 
-// ── Network First مع مهلة: لو النت بطيء (> 2.5 ثانية) نفتح فورًا من الكاش، والتحميل يكمّل في الخلفية ويحدّث الكاش ──
-const NETWORK_TIMEOUT_MS = 2500;
-function networkFirstWithTimeout(request, event) {
-  const fromCache = () => caches.match(request, { ignoreSearch: true }).then((c) => c || caches.match(OFFLINE_URL));
-  const net = fetch(request, { cache: 'no-store' }).then((response) => {
-    if (response.ok) {
-      const clone = response.clone();
-      caches.open(CACHE_NAME).then((cache) => cache.put(request, clone));
-    }
-    return response;
+// ── فتح التطبيق: من الكاش فورًا (Stale-While-Revalidate) — مفيش انتظار للشبكة وقت التشغيل،
+//    والنسخة الجديدة بتتحمّل في الخلفية وتظهر في الفتح الجاي ──
+function navigateCacheFirst(request, event) {
+  return caches.match(request, { ignoreSearch: true }).then((cached) => {
+    const net = fetch(request, { cache: 'no-store' }).then((response) => {
+      if (response.ok) {
+        const clone = response.clone();
+        caches.open(CACHE_NAME).then((cache) => cache.put(request, clone));
+      }
+      return response;
+    });
+    event.waitUntil(net.catch(() => {}));
+    return cached || net.catch(() => caches.match(OFFLINE_URL));
   });
-  // نكمّل التحميل في الخلفية حتى لو رجّعنا الكاش
-  event.waitUntil(net.catch(() => {}));
-  const timeout = new Promise((resolve) => setTimeout(() => resolve(null), NETWORK_TIMEOUT_MS));
-  return Promise.race([net.catch(() => null), timeout]).then((res) => res || fromCache().then((c) => c || net));
 }
 
 // ── حدث الفتش: استراتيجية هجينة ──
@@ -132,9 +131,9 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // ━━ HTML (index.html) → Network First بمهلة، وبعدها الكاش ━━
+  // ━━ HTML (index.html) → من الكاش فورًا + تحديث في الخلفية ━━
   if (request.mode === 'navigate' || request.destination === 'document') {
-    event.respondWith(networkFirstWithTimeout(request, event));
+    event.respondWith(navigateCacheFirst(request, event));
     return;
   }
 
