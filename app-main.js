@@ -8140,9 +8140,26 @@ function bgtSmartUpdate(sec) {
 function _bgtSmartPlaceDD(sec) {
   const dd = document.getElementById(sec === 'exp' ? 'bgtACDropdown' : 'bgtIncACDropdown'), hint = document.getElementById(_BGT_SM[sec].hint);
   if (!dd || !dd.parentElement) return;
+  const inp = document.getElementById(_BGT_SM[sec].name);
+  // على الموبايل والكيبورد مفتوح: الاقتراحات تحت خانة الكتابة على طول، والخانة تطلع لفوق
+  if (inp && document.activeElement === inp && dd.style.display !== 'none' && window.matchMedia('(pointer: coarse)').matches) {
+    inp.style.scrollMarginTop = '90px';
+    inp.scrollIntoView({ block: 'start' });
+    const r = inp.getBoundingClientRect(), vv = window.visualViewport;
+    const bottom = vv ? vv.offsetTop + vv.height : window.innerHeight;
+    dd.style.top = Math.round(r.bottom - dd.parentElement.getBoundingClientRect().top + 4) + 'px';
+    dd.style.maxHeight = Math.max(140, Math.round(bottom - r.bottom - 12)) + 'px';
+    dd.style.overflowY = 'auto';
+    return;
+  }
+  dd.style.maxHeight = ''; dd.style.overflowY = '';
   if (!hint || hint.style.display === 'none' || !hint.offsetHeight) { dd.style.top = 'calc(100% + 4px)'; return; }
   dd.style.top = Math.round(hint.getBoundingClientRect().bottom - dd.parentElement.getBoundingClientRect().top + 4) + 'px';
 }
+// الكيبورد بيفتح بعد التركيز بلحظة — نعيد ضبط مكان القائمة
+if (window.visualViewport) window.visualViewport.addEventListener('resize', () => ['exp', 'inc'].forEach(sec => {
+  if (document.activeElement && document.activeElement.id === _BGT_SM[sec].name) _bgtSmartPlaceDD(sec);
+}));
 function bgtSmartTogglePicker(sec) { const st = _bgtSmartState[sec]; st.open = !st.open; if (!st.open) st.pending = false; bgtSmartUpdate(sec); }
 function bgtSmartPick(sec, k) {
   const st = _bgtSmartState[sec]; st.override = k; st.open = false;
