@@ -8141,17 +8141,17 @@ function _bgtSmartPlaceDD(sec) {
   const dd = document.getElementById(sec === 'exp' ? 'bgtACDropdown' : 'bgtIncACDropdown'), hint = document.getElementById(_BGT_SM[sec].hint);
   if (!dd || !dd.parentElement) return;
   const inp = document.getElementById(_BGT_SM[sec].name);
-  // على الموبايل والكيبورد مفتوح: الاقتراحات تحت خانة الكتابة على طول، والخانة تطلع لفوق
-  if (inp && document.activeElement === inp && dd.style.display !== 'none' && window.matchMedia('(pointer: coarse)').matches) {
-    inp.style.scrollMarginTop = '90px';
-    inp.scrollIntoView({ block: 'start' });
-    const r = inp.getBoundingClientRect(), vv = window.visualViewport;
-    const bottom = vv ? vv.offsetTop + vv.height : window.innerHeight;
-    dd.style.top = Math.round(r.bottom - dd.parentElement.getBoundingClientRect().top + 4) + 'px';
-    dd.style.maxHeight = Math.max(140, Math.round(bottom - r.bottom - 12)) + 'px';
+  // على الموبايل: القائمة تفتح فوق خانة الكتابة عشان الكيبورد ما يغطيهاش
+  if (inp && window.matchMedia('(pointer: coarse)').matches) {
+    const p = dd.parentElement.getBoundingClientRect(), r = inp.getBoundingClientRect();
+    const room = r.top - (window.visualViewport ? window.visualViewport.offsetTop : 0) - 12;
+    dd.style.top = 'auto';
+    dd.style.bottom = Math.round(p.bottom - r.top + 4) + 'px';
+    dd.style.maxHeight = Math.max(160, Math.min(320, Math.round(room))) + 'px';
     dd.style.overflowY = 'auto';
     return;
   }
+  dd.style.bottom = 'auto';
   dd.style.maxHeight = ''; dd.style.overflowY = '';
   if (!hint || hint.style.display === 'none' || !hint.offsetHeight) { dd.style.top = 'calc(100% + 4px)'; return; }
   dd.style.top = Math.round(hint.getBoundingClientRect().bottom - dd.parentElement.getBoundingClientRect().top + 4) + 'px';
