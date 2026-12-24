@@ -474,6 +474,52 @@ async function _expReminderAction(type) {
 // ════════════════════════════════
 // 📊  EXCEL EXPORT — SheetJS CDN
 // ════════════════════════════════
+const XL_CERT_TYPES = { fixed: 'ثابتة', decreasing: 'متناقصة', variable: 'متغيرة' };
+const XL_NAMES = { certs:'شهادات', funds:'صناديق', debts:'ديون', visa:'فيزا', wallets:'محافظ', offers:'عروض', movements:'حركات العروض', offerPoints:'نقاط العروض', entries:'عمليات', payHistory:'سجل السداد', finishedDebts:'ديون منتهية', finishedFunds:'صناديق منتهية', withdrawnFundReturns:'عوائد مسحوبة', monthlyPaid:'المدفوع شهرياً', receivedMonths:'عوائد مستلمة', reminders:'التذكيرات', __reminders:'التذكيرات', __stock:'البورصة', dep:'إيداعات البورصة', __walletHist:'تاريخ المحافظ', __wallets:'المحافظ', baseData:'أساسية', years:'سنين الميزانية', months:'شهور الميزانية', items:'مصروفات', incomeSources:'الدخل', expCats:'بنود المصروف', incCats:'بنود الدخل' };
+const XL_COLS = { month:'الشهر', parent:'تابع لـ', key:'المفتاح', value:'القيمة', name:'الاسم', bank:'البنك', num:'رقم', type:'النوع', amount:'المبلغ', amt:'المبلغ', rate:'النسبة %', date:'التاريخ', time:'الوقت', notes:'ملاحظات', note:'ملاحظة', limit:'الحد', used:'المستخدم', mobile:'الموبايل', monthly:'القسط', totalDebt:'إجمالي الدين', remaining:'المتبقي', installments:'الأقساط', dueDay:'يوم الاستحقاق', paid:'مسدد', paidAmount:'المدفوع', required:'المطلوب', startDate:'البداية', endDate:'الانتهاء', expiryDate:'انتهاء الكارت', renewFee:'رسوم التجديد', pointsPct:'نسبة النقاط %', pointsRedeemed:'نقاط مستبدلة', category:'البند', cat:'البند', title:'العنوان', desc:'الوصف', active:'مفعل', done:'تم', text:'النص' };
+
+function _xlAppend(wb, name, rows) {
+  const ws = XLSX.utils.aoa_to_sheet(rows);
+  ws['!cols'] = rows[0].map(() => ({ wch: 18 }));
+  let n = String(name).replace(/[\[\]:*?\/\\]/g, ' ').slice(0, 28), i = 2, f = n;
+  while (wb.SheetNames.includes(f)) f = n + ' ' + i++;
+  XLSX.utils.book_append_sheet(wb, ws, f);
+}
+
+function _xlDetailSheets(wb, data, selMonth) {
+  const tables = {};
+  const isObj = v => v && typeof v === 'object';
+  const isMonth = k => /^\d{4}-\d{2}$/.test(k);
+  const add = (t, row) => (tables[t] = tables[t] || []).push(row);
+  const walk = (t, node, ctx) => {
+    if (Array.isArray(node)) return node.forEach(x => isObj(x) ? walk(t, x, ctx) : add(t, { ...ctx, value: x }));
+    const row = {}, kids = [];
+    Object.entries(node).forEach(([k, v]) => {
+      if (/^img/.test(k) || v === '' || v == null) return;
+      if (k === 'decRates') Object.entries(v).forEach(([y, r]) => row[k + ' ' + y] = r);
+      else if (isObj(v)) kids.push([k, v]);
+      else row[k] = k === 'type' && t === 'certs' ? (XL_CERT_TYPES[v] || v) : typeof v === 'boolean' ? (v ? 'نعم' : 'لا') : v;
+    });
+    if (Object.keys(row).length) add(t, { ...ctx, ...row });
+    const who = row.name || row.bank || row.title;
+    const next = who ? { ...ctx, parent: [who, row.num].filter(Boolean).join(' ') } : ctx;
+    kids.forEach(([k, v]) => {
+      if (isMonth(k)) { if (!selMonth || k === selMonth) walk(t, v, { ...next, month: monthLabel(k) }); return; }
+      const vals = Object.values(v);
+      // خريطة سجلات بمفاتيح (id → سجل)
+      if (!Array.isArray(v) && vals.length && vals.every(isObj) && !Object.keys(v).some(isMonth) && ['withdrawnFundReturns','__walletHist'].includes(k))
+        Object.entries(v).forEach(([key, x]) => walk(k, x, { ...next, key }));
+      else walk(k === 'state' || k === 'budget' ? t : k, v, next);
+    });
+  };
+  walk('إعدادات', data, {});
+  Object.entries(tables).forEach(([t, list]) => {
+    const cols = [...new Set(list.flatMap(r => Object.keys(r)))];
+    const rows = [cols.map(c => XL_COLS[c] || c), ...list.map(r => cols.map(c => typeof r[c] === 'string' ? r[c].slice(0, 32000) : (r[c] ?? '')))];
+    _xlAppend(wb, 'تفاصيل ' + (XL_NAMES[t] || t), rows);
+  });
+}
+
 async function exportToExcel(selMonth) {
   if (_bkBudgetNotReady()) { toast('⏳ الميزانية لسه بتتحمّل من السحابة — استنى لحد ما تظهر ☁️ متزامن وجرّب تاني'); return; }
   _expShowOverlay('جاري تحضير ملف Excel…');
@@ -509,37 +555,30 @@ async function exportToExcel(selMonth) {
     wsSummary['!cols'] = [{wch:16},{wch:16},{wch:16},{wch:16},{wch:14},{wch:14},{wch:18},{wch:14},{wch:18},{wch:18}];
     XLSX.utils.book_append_sheet(wb, wsSummary, 'ملخص كل الشهور');
 
-    // ── Sheet 2: الشهادات (آخر شهر فيه بيانات) ──
-    const latestWithCerts = [...allMonthsData].reverse().find(({d}) => d.certs && d.certs.length > 0);
-    if (latestWithCerts) {
-      const { label, d, s } = latestWithCerts;
-      const certHeaders = ['الشهر','البنك','رقم الشهادة','نوع','الأصل (ج.م)','النسبة %','العائد الشهري (ج.م)','تاريخ البداية','تاريخ الانتهاء','متبقي (يوم)'];
-      const certRows = [certHeaders];
+    // ── Sheet 2: الشهادات (كل الشهور) ──
+    const certRows = [['الشهر','البنك','رقم الشهادة','نوع الشهادة','الأصل (ج.م)','النسبة %','نسبة سنة 1 %','نسبة سنة 2 %','نسبة سنة 3 %','العائد الشهري (ج.م)','يوم العائد','تاريخ البداية','تاريخ الانتهاء','متبقي (يوم)']];
+    allMonthsData.forEach(({ label, d, s }) => {
+      if (!d.certs || !d.certs.length) return;
       d.certs.forEach(c => {
-        const monthly = c.type==='decreasing' ? calcDecreasingMonthly(c) : parseNum(c.amount)*parseNum(c.rate)/100/12;
+        const dec = c.type === 'decreasing', dr = c.decRates || {};
+        const monthly = dec ? calcDecreasingMonthly(c) : parseNum(c.amount)*parseNum(c.rate)/100/12;
         const daysLeft = c.endDate ? Math.round((new Date(c.endDate)-today)/86400000) : '';
-        certRows.push([label, c.bank||'', c.num||'', c.type==='decreasing'?'متناقص':'ثابت',
-          parseNum(c.amount), parseNum(c.rate), Math.round(monthly), c.startDate||'', c.endDate||'', daysLeft]);
+        certRows.push([label, c.bank||'', c.num||'', XL_CERT_TYPES[c.type] || 'ثابتة', parseNum(c.amount),
+          dec ? '' : parseNum(c.rate), dec ? parseNum(dr.y1) : '', dec ? parseNum(dr.y2) : '', dec ? parseNum(dr.y3) : '',
+          Math.round(monthly), c.dayOfMonth||'', c.startDate||'', c.endDate||'', daysLeft]);
       });
-      certRows.push(['الإجمالي','','','', s.certsPrincipal,'', Math.round(s.certsReturn),'','','']);
-      const wsCerts = XLSX.utils.aoa_to_sheet(certRows);
-      wsCerts['!cols'] = [{wch:14},{wch:14},{wch:12},{wch:10},{wch:16},{wch:10},{wch:18},{wch:14},{wch:14},{wch:12}];
-      XLSX.utils.book_append_sheet(wb, wsCerts, 'الشهادات');
-    }
+      certRows.push([label+' — إجمالي','','','', s.certsPrincipal,'','','','', Math.round(s.certsReturn)]);
+    });
+    if (certRows.length > 1) _xlAppend(wb, 'الشهادات', certRows);
 
-    // ── Sheet 3: الصناديق (آخر شهر) ──
-    const latestWithFunds = [...allMonthsData].reverse().find(({d}) => d.funds && d.funds.length > 0);
-    if (latestWithFunds) {
-      const { label, d, s } = latestWithFunds;
-      const fundsRows = [['الشهر','اسم الصندوق','الأصل (ج.م)','المعدل اليومي %','العائد الشهري (ج.م)','تاريخ البداية']];
-      d.funds.forEach(f => {
-        fundsRows.push([label, f.name||'', parseNum(f.amount), parseNum(f.dailyRate), Math.round(calcFundMonthlyReturn(f)), f.startDate||'']);
-      });
-      fundsRows.push(['الإجمالي','', s.fundsPrincipal,'', Math.round(s.fundsReturn),'']);
-      const wsFunds = XLSX.utils.aoa_to_sheet(fundsRows);
-      wsFunds['!cols'] = [{wch:14},{wch:22},{wch:16},{wch:16},{wch:18},{wch:14}];
-      XLSX.utils.book_append_sheet(wb, wsFunds, 'الصناديق');
-    }
+    // ── Sheet 3: الصناديق (كل الشهور) ──
+    const fundsRows = [['الشهر','اسم الصندوق','الأصل (ج.م)','المعدل اليومي %','العائد الشهري (ج.م)','تاريخ الإيداع','تاريخ البداية','تاريخ الانتهاء']];
+    allMonthsData.forEach(({ label, d, s }) => {
+      if (!d.funds || !d.funds.length) return;
+      d.funds.forEach(f => fundsRows.push([label, f.name||'', parseNum(f.amount), parseNum(f.dailyRate), Math.round(calcFundMonthlyReturn(f)), f.depositDate||'', f.startDate||'', f.endDate||'']));
+      fundsRows.push([label+' — إجمالي','', s.fundsPrincipal,'', Math.round(s.fundsReturn)]);
+    });
+    if (fundsRows.length > 1) _xlAppend(wb, 'الصناديق', fundsRows);
 
     // ── Sheet 4: الفيزا — كل الشهور ──
     const visaAllRows = [['الشهر','البطاقة','المطلوب (ج.م)','المدفوع (ج.م)','المتبقي (ج.م)','نسبة السداد %','يوم الاستحقاق','الحالة','الحد الأقصى (ج.م)','المتاح (ج.م)','تاريخ البداية','المدة','نسبة النقاط %']];
@@ -610,6 +649,10 @@ async function exportToExcel(selMonth) {
       wsBase['!cols'] = [{wch:10},{wch:22},{wch:16},{wch:16},{wch:16},{wch:14},{wch:12},{wch:12},{wch:14},{wch:10},{wch:12},{wch:24}];
       XLSX.utils.book_append_sheet(wb, wsBase, 'البيانات الأساسية');
     }
+    // ── شيتات التفاصيل: كل بيانات الموقع (أي حقل جديد بيظهر تلقائي) ──
+    try { _xlDetailSheets(wb, buildBackup().data, selMonth); }
+    catch (e) { console.warn('detail sheets failed', e); toast('⚠️ شيتات التفاصيل ما اتضافتش'); }
+
     // ── Sheet مخفية: نسخة كاملة للاستيراد الذكي (بدون صور الكروت عشان الحجم) ──
     try {
       const _bk = buildBackup();
