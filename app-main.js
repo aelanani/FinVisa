@@ -5551,6 +5551,7 @@ function exportPDF() {
       </tbody>
     </table>` : ''}
 
+    ${_lentHtml()}
   </div>
 
   <!-- FOOTER -->
@@ -10363,6 +10364,10 @@ function _doPageInitFull() {
 
 // ── السلف (فلوس ليا عند صحابي) — state.__lent ──
 function _lentList() { if (!Array.isArray(state.__lent)) state.__lent = []; return state.__lent; }
+function _lentTotals(list) {
+  const sum = owe => list.filter(x => (x.dir === 'عليا') === owe).reduce((a, x) => a + Number(x.amount), 0);
+  return `ليا ${sum(false).toLocaleString('en')} • عليا ${sum(true).toLocaleString('en')}`;
+}
 function renderLent() {
   const box = document.getElementById('lentList'); if (!box) return;
   const list = Array.isArray(state.__lent) ? state.__lent : [];
@@ -10371,27 +10376,33 @@ function renderLent() {
   box.innerHTML = list.map(x => {
     const n = Math.max(0, Math.round((day(new Date()) - day(new Date(x.date + 'T00:00'))) / 86400000));
     return `<div style="display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--border)">
-      <div style="flex:1"><b>${esc(x.name)}</b><div style="font-size:12px;opacity:.7">${x.date}</div></div>
+      <div style="flex:1"><b>${esc(x.name)}</b> <span style="font-size:12px;color:${x.dir === 'عليا' ? '#e06c55' : '#4caf7d'}">${x.dir === 'عليا' ? 'عليا' : 'ليا'}</span><div style="font-size:12px;opacity:.7">${x.date}</div></div>
       <b>${Number(x.amount).toLocaleString('en')} ج</b>
       <span style="font-size:12px;color:${n >= 30 ? '#e06c55' : 'inherit'}">⏱ ${n} يوم</span>
-      <button type="button" onclick="doneLent(${Number(x.id)})" style="border:1px solid var(--border);border-radius:8px;background:none;color:inherit;padding:6px 10px">✓ رجّع</button></div>`;
+      <button type="button" onclick="doneLent(${Number(x.id)})" style="border:1px solid var(--border);border-radius:8px;background:none;color:inherit;padding:6px 10px">✓ ${x.dir === 'عليا' ? 'سددت' : 'رجّع'}</button></div>`;
   }).join('');
-  const t = list.reduce((a, x) => a + Number(x.amount), 0);
-  document.getElementById('lentTotal').textContent = t ? t.toLocaleString('en') + ' ج' : '';
+  document.getElementById('lentTotal').textContent = _lentTotals(list);
 }
 function addLent() {
   const n = document.getElementById('lentName'), a = document.getElementById('lentAmt');
   const name = n.value.trim(), amount = parseFloat(a.value);
   if (!name || !(amount > 0)) { toast('اكتب الاسم والمبلغ'); return; }
   const d = new Date(), p = v => String(v).padStart(2, '0');
-  _lentList().unshift({ id: Date.now(), name, amount, date: `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}` });
+  _lentList().unshift({ id: Date.now(), name, amount, dir: document.getElementById('lentDir').value, date: `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}` });
   n.value = a.value = ''; saveState(); renderLent();
 }
 function doneLent(id) {
   const x = _lentList().find(v => v.id === id);
-  if (!x || !confirm(`${x.name} رجّع ${x.amount} ج؟ هتتشال من القايمة.`)) return;
+  if (!x || !confirm((x.dir === 'عليا' ? `سددت ${x.amount} ج لـ ${x.name}؟` : `${x.name} رجّع ${x.amount} ج؟`) + ' هتتشال من القايمة.')) return;
   state.__lent = state.__lent.filter(v => v.id !== id); saveState(); renderLent();
 }
 // العدّاد بيتحدث مع فتح الصفحة ووصول البيانات
 document.addEventListener('click', e => { if (e.target.closest('[data-page="debts"]')) setTimeout(renderLent, 0); });
 setInterval(() => { const p = document.getElementById('page-debts'); if (p && p.classList.contains('active')) renderLent(); }, 3000);
+function _lentHtml() {
+  const list = Array.isArray(state.__lent) ? state.__lent : []; if (!list.length) return '';
+  const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+  const td = 'style="border:1px solid #ccc;padding:6px;text-align:center"';
+  const rows = list.map(x => `<tr><td ${td}>${x.dir === 'عليا' ? 'عليا' : 'ليا'}</td><td ${td}>${esc(x.name)}</td><td ${td}>${Number(x.amount)}</td><td ${td}>${esc(x.date)}</td><td ${td}>${Math.max(0, Math.floor((Date.now() - new Date(x.date + 'T00:00')) / 86400000))}</td></tr>`).join('');
+  return `<h3>🤝 السلف — ${_lentTotals(list)}</h3><table style="width:100%;border-collapse:collapse"><tr><th ${td}>ليا/عليا</th><th ${td}>الاسم</th><th ${td}>المبلغ</th><th ${td}>التاريخ</th><th ${td}>عدد الأيام</th></tr>${rows}</table>`;
+}

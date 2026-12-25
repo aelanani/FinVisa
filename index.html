@@ -1432,8 +1432,9 @@ document.addEventListener('DOMContentLoaded', () => applyLanguage(APP_LANG));
   <div class="psb-chip blue"><span class="psb-label">عدد الأقساط</span><span class="psb-val" id="psb-debts-count">—</span></div>
 </div>
 <div class="section-card" id="lentCard">
-  <h3 style="margin:0 0 10px">🤝 سلف لصحابي <span id="lentTotal" style="float:left"></span></h3>
+  <h3 style="margin:0 0 10px">🤝 السلف <span id="lentTotal" style="float:left"></span></h3>
   <div style="display:flex;gap:8px;flex-wrap:wrap">
+    <select id="lentDir" style="padding:10px;border:1px solid var(--border);border-radius:10px;background:var(--surface);color:inherit"><option value="ليا">سلّفت</option><option value="عليا">استلفت</option></select>
     <input id="lentName" placeholder="الاسم" style="flex:2;min-width:120px;padding:10px;border:1px solid var(--border);border-radius:10px;background:var(--surface);color:inherit">
     <input id="lentAmt" type="number" inputmode="decimal" placeholder="المبلغ" style="flex:1;min-width:90px;padding:10px;border:1px solid var(--border);border-radius:10px;background:var(--surface);color:inherit">
     <button type="button" onclick="addLent()" style="padding:10px 16px;border:0;border-radius:10px;background:#d97757;color:#fff;font:inherit">+ إضافة</button>
@@ -1922,9 +1923,9 @@ document.addEventListener('DOMContentLoaded', () => applyLanguage(APP_LANG));
 
 <div class="toast" id="toast"></div>
 
-<script defer src="app-main.js?v=198fa9b4"></script>
+<script defer src="app-main.js?v=6d012765"></script>
 
-<script defer src="theme-ui.js?v=194cebee"></script>
+<script defer src="theme-ui.js?v=3568b9a6"></script>
 
 <!-- ══ EXPORT MODAL ══ -->
 <div id="exportModal" style="position:fixed;inset:0;z-index:8000;background:rgba(0,0,0,0.55);align-items:flex-end;justify-content:center" onclick="if(event.target===this)closeExportModal()">

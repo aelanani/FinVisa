@@ -476,7 +476,7 @@ async function _expReminderAction(type) {
 // ════════════════════════════════
 const XL_CERT_TYPES = { fixed: 'ثابتة', decreasing: 'متناقصة', variable: 'متغيرة' };
 const XL_NAMES = { __lent:'السلف', certs:'شهادات', funds:'صناديق', debts:'ديون', visa:'فيزا', wallets:'محافظ', offers:'عروض', movements:'حركات العروض', offerPoints:'نقاط العروض', entries:'عمليات', payHistory:'سجل السداد', finishedDebts:'ديون منتهية', finishedFunds:'صناديق منتهية', withdrawnFundReturns:'عوائد مسحوبة', monthlyPaid:'المدفوع شهرياً', receivedMonths:'عوائد مستلمة', reminders:'التذكيرات', __reminders:'التذكيرات', __stock:'البورصة', dep:'إيداعات البورصة', __walletHist:'تاريخ المحافظ', __wallets:'المحافظ', baseData:'أساسية', years:'سنين الميزانية', months:'شهور الميزانية', items:'مصروفات', incomeSources:'الدخل', expCats:'بنود المصروف', incCats:'بنود الدخل' };
-const XL_COLS = { month:'الشهر', parent:'تابع لـ', key:'المفتاح', value:'القيمة', name:'الاسم', bank:'البنك', num:'رقم', type:'النوع', amount:'المبلغ', amt:'المبلغ', rate:'النسبة %', date:'التاريخ', time:'الوقت', notes:'ملاحظات', note:'ملاحظة', limit:'الحد', used:'المستخدم', mobile:'الموبايل', monthly:'القسط', totalDebt:'إجمالي الدين', remaining:'المتبقي', installments:'الأقساط', dueDay:'يوم الاستحقاق', paid:'مسدد', paidAmount:'المدفوع', required:'المطلوب', startDate:'البداية', endDate:'الانتهاء', expiryDate:'انتهاء الكارت', renewFee:'رسوم التجديد', pointsPct:'نسبة النقاط %', pointsRedeemed:'نقاط مستبدلة', category:'البند', cat:'البند', title:'العنوان', desc:'الوصف', active:'مفعل', done:'تم', text:'النص' };
+const XL_COLS = { dir:'ليا/عليا', month:'الشهر', parent:'تابع لـ', key:'المفتاح', value:'القيمة', name:'الاسم', bank:'البنك', num:'رقم', type:'النوع', amount:'المبلغ', amt:'المبلغ', rate:'النسبة %', date:'التاريخ', time:'الوقت', notes:'ملاحظات', note:'ملاحظة', limit:'الحد', used:'المستخدم', mobile:'الموبايل', monthly:'القسط', totalDebt:'إجمالي الدين', remaining:'المتبقي', installments:'الأقساط', dueDay:'يوم الاستحقاق', paid:'مسدد', paidAmount:'المدفوع', required:'المطلوب', startDate:'البداية', endDate:'الانتهاء', expiryDate:'انتهاء الكارت', renewFee:'رسوم التجديد', pointsPct:'نسبة النقاط %', pointsRedeemed:'نقاط مستبدلة', category:'البند', cat:'البند', title:'العنوان', desc:'الوصف', active:'مفعل', done:'تم', text:'النص' };
 
 function _xlAppend(wb, name, rows) {
   const ws = XLSX.utils.aoa_to_sheet(rows);
@@ -827,7 +827,7 @@ async function exportToPDF(selMonth) {
   <div class="card ${s.net>=0?'teal':'red'}"><div class="lbl">الصافي الشهري</div><div class="val">${s.net>=0?'+':''}${fmtN(s.net)} ج.م</div></div>
   <div class="card blue"><div class="lbl">رأس المال الكلي</div><div class="val">${fmtN(s.certsPrincipal+s.fundsPrincipal)} ج.م</div></div>
 </div>
-${certsHtml}${fundsHtml}${visaHtml}${debtsHtml}${allMonthsHtml}${bgtHtml}
+${certsHtml}${fundsHtml}${visaHtml}${debtsHtml}${_lentHtml()}${allMonthsHtml}${bgtHtml}
 <div class="footer">Vault  •  ${today.toLocaleString(_numLocale())}</div>
 </body></html>`;
 
