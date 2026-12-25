@@ -4797,6 +4797,7 @@ function _bkParse(text) {
   if (wallets) wallets = wallets.filter(_bkIsObj);
   if (reminders) reminders = reminders.filter(_bkIsObj);
   if (_bkIsObj(st.__stock)) clean.__stock = _bkClone(st.__stock);
+  if (Array.isArray(st.__lent)) clean.__lent = st.__lent.filter(_bkIsObj);
   return { st: clean, wallets, reminders, budget: budget ? _bkClone(budget) : null, full, monthCount: okMonths.length };
 }
 
@@ -4855,7 +4856,7 @@ function importJSON(e) {
 function applyBackup(r) {
   // 1) الاستثمار (فيزا/شهادات/عروض/مديونيات/صناديق) — أي شهر موجود عندنا وناقص من الملف بيفضل زي ما هو
   Object.keys(state || {}).forEach(k => { if (_BK_MONTH_RE.test(k) && !r.st[k]) r.st[k] = state[k]; });
-  ['__stock', '__walletHist'].forEach(k => { if (state && state[k] && !r.st[k]) r.st[k] = state[k]; });
+  ['__stock', '__walletHist', '__lent'].forEach(k => { if (state && state[k] && !r.st[k]) r.st[k] = state[k]; });
   state = r.st;
   try { restoreImages(); } catch (e) {}   // ملفات Excel بدون صور الكروت
   // 2) المحافظ والتذكيرات لازم يتظبطوا قبل saveState لأنها بتضيفهم على نسخة Firebase
@@ -10359,3 +10360,38 @@ function _doPageInitFull() {
 '.bgt-ms-menu{position:absolute;top:calc(100% + 6px);inset-inline-end:0;z-index:50;flex-direction:column;min-width:190px;background:var(--surface);border:1px solid var(--border2,var(--border));border-radius:12px;box-shadow:0 10px 28px rgba(0,0,0,.18);padding:6px}' +
 '.bgt-ms-menu button{font-family:inherit;font-size:.8rem;font-weight:700;text-align:start;padding:9px 10px;border:0;background:transparent;color:var(--text);border-radius:8px;cursor:pointer}.bgt-ms-menu button:hover{background:var(--bg)}';
 (document.head || document.documentElement).appendChild(st); })();
+
+// ── السلف (فلوس ليا عند صحابي) — state.__lent ──
+function _lentList() { if (!Array.isArray(state.__lent)) state.__lent = []; return state.__lent; }
+function renderLent() {
+  const box = document.getElementById('lentList'); if (!box) return;
+  const list = Array.isArray(state.__lent) ? state.__lent : [];
+  const day = d => new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+  box.innerHTML = list.map(x => {
+    const n = Math.max(0, Math.round((day(new Date()) - day(new Date(x.date + 'T00:00'))) / 86400000));
+    return `<div style="display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--border)">
+      <div style="flex:1"><b>${esc(x.name)}</b><div style="font-size:12px;opacity:.7">${x.date}</div></div>
+      <b>${Number(x.amount).toLocaleString('en')} ج</b>
+      <span style="font-size:12px;color:${n >= 30 ? '#e06c55' : 'inherit'}">⏱ ${n} يوم</span>
+      <button type="button" onclick="doneLent(${Number(x.id)})" style="border:1px solid var(--border);border-radius:8px;background:none;color:inherit;padding:6px 10px">✓ رجّع</button></div>`;
+  }).join('');
+  const t = list.reduce((a, x) => a + Number(x.amount), 0);
+  document.getElementById('lentTotal').textContent = t ? t.toLocaleString('en') + ' ج' : '';
+}
+function addLent() {
+  const n = document.getElementById('lentName'), a = document.getElementById('lentAmt');
+  const name = n.value.trim(), amount = parseFloat(a.value);
+  if (!name || !(amount > 0)) { toast('اكتب الاسم والمبلغ'); return; }
+  const d = new Date(), p = v => String(v).padStart(2, '0');
+  _lentList().unshift({ id: Date.now(), name, amount, date: `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}` });
+  n.value = a.value = ''; saveState(); renderLent();
+}
+function doneLent(id) {
+  const x = _lentList().find(v => v.id === id);
+  if (!x || !confirm(`${x.name} رجّع ${x.amount} ج؟ هتتشال من القايمة.`)) return;
+  state.__lent = state.__lent.filter(v => v.id !== id); saveState(); renderLent();
+}
+// العدّاد بيتحدث مع فتح الصفحة ووصول البيانات
+document.addEventListener('click', e => { if (e.target.closest('[data-page="debts"]')) setTimeout(renderLent, 0); });
+setInterval(() => { const p = document.getElementById('page-debts'); if (p && p.classList.contains('active')) renderLent(); }, 3000);
