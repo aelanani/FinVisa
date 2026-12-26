@@ -3,7 +3,7 @@
 بيحسب نسخة (hash) لكل ملف ويحدّث روابطه في index.html وقائمة الكاش في sw.js."""
 import hashlib, re, pathlib
 root = pathlib.Path(__file__).parent
-NAMES = ['app-main','theme-ui','i18n-full','tabs-enhance','ux-layer','quick-add','certs-debts-extras','i18n-extra','sync-status','ui-text','polish','early-boot','fx-layer']
+NAMES = ['app-main','theme-ui','i18n-full','tabs-enhance','ux-layer','quick-add','certs-debts-extras','i18n-extra','sync-status','ui-text','polish','early-boot']
 def h(p): return hashlib.sha1(p.read_bytes()).hexdigest()[:8]
 vers = {n: h(root/f'{n}.js') for n in NAMES}
 idx = root/'index.html'; s = idx.read_text(encoding='utf-8')
