@@ -476,7 +476,7 @@ async function _expReminderAction(type) {
 // ════════════════════════════════
 const XL_CERT_TYPES = { fixed: 'ثابتة', decreasing: 'متناقصة', variable: 'متغيرة' };
 const XL_NAMES = { __lent:'السلف', certs:'شهادات', funds:'صناديق', debts:'ديون', visa:'فيزا', wallets:'محافظ', offers:'عروض', movements:'حركات العروض', offerPoints:'نقاط العروض', entries:'عمليات', payHistory:'سجل السداد', finishedDebts:'ديون منتهية', finishedFunds:'صناديق منتهية', withdrawnFundReturns:'عوائد مسحوبة', monthlyPaid:'المدفوع شهرياً', receivedMonths:'عوائد مستلمة', reminders:'التذكيرات', __reminders:'التذكيرات', __stock:'البورصة', dep:'إيداعات البورصة', __walletHist:'تاريخ المحافظ', __wallets:'المحافظ', baseData:'أساسية', years:'سنين الميزانية', months:'شهور الميزانية', items:'مصروفات', incomeSources:'الدخل', expCats:'بنود المصروف', incCats:'بنود الدخل' };
-const XL_COLS = { dir:'ليا/عليا', month:'الشهر', parent:'تابع لـ', key:'المفتاح', value:'القيمة', name:'الاسم', bank:'البنك', num:'رقم', type:'النوع', amount:'المبلغ', amt:'المبلغ', rate:'النسبة %', date:'التاريخ', time:'الوقت', notes:'ملاحظات', note:'ملاحظة', limit:'الحد', used:'المستخدم', mobile:'الموبايل', monthly:'القسط', totalDebt:'إجمالي الدين', remaining:'المتبقي', installments:'الأقساط', dueDay:'يوم الاستحقاق', paid:'مسدد', paidAmount:'المدفوع', required:'المطلوب', startDate:'البداية', endDate:'الانتهاء', expiryDate:'انتهاء الكارت', renewFee:'رسوم التجديد', pointsPct:'نسبة النقاط %', pointsRedeemed:'نقاط مستبدلة', category:'البند', cat:'البند', title:'العنوان', desc:'الوصف', active:'مفعل', done:'تم', text:'النص' };
+const XL_COLS = { income:'الدخل', id:'كود', balance:'الرصيد', dayOfMonth:'يوم العائد', depositDate:'تاريخ الإيداع', dailyRate:'النسبة اليومية %', rewardPct:'نسبة العائد %', spendAmount:'مبلغ الإنفاق', redeemed:'مستفيد', period:'المدة', start:'أول الشهر', end:'آخر الشهر', __k:'مفتاح داخلي', dir:'ليا/عليا', month:'الشهر', parent:'تابع لـ', key:'المفتاح', value:'القيمة', name:'الاسم', bank:'البنك', num:'رقم', type:'النوع', amount:'المبلغ', amt:'المبلغ', rate:'النسبة %', date:'التاريخ', time:'الوقت', notes:'ملاحظات', note:'ملاحظة', limit:'الحد', used:'المستخدم', mobile:'الموبايل', monthly:'القسط', totalDebt:'إجمالي الدين', remaining:'المتبقي', installments:'الأقساط', dueDay:'يوم الاستحقاق', paid:'مسدد', paidAmount:'المدفوع', required:'المطلوب', startDate:'البداية', endDate:'الانتهاء', expiryDate:'انتهاء الكارت', renewFee:'رسوم التجديد', pointsPct:'نسبة النقاط %', pointsRedeemed:'نقاط مستبدلة', category:'البند', cat:'البند', title:'العنوان', desc:'الوصف', active:'مفعل', done:'تم', text:'النص' };
 
 function _xlAppend(wb, name, rows) {
   const ws = XLSX.utils.aoa_to_sheet(rows);
@@ -486,7 +486,7 @@ function _xlAppend(wb, name, rows) {
   XLSX.utils.book_append_sheet(wb, ws, f);
 }
 
-function _xlDetailSheets(wb, data, selMonth) {
+function _detailTables(data, selMonth) {
   const tables = {};
   const isObj = v => v && typeof v === 'object';
   const isMonth = k => /^\d{4}-\d{2}$/.test(k);
@@ -495,13 +495,14 @@ function _xlDetailSheets(wb, data, selMonth) {
     if (Array.isArray(node)) return node.forEach(x => isObj(x) ? walk(t, x, ctx) : add(t, { ...ctx, value: x }));
     const row = {}, kids = [];
     Object.entries(node).forEach(([k, v]) => {
-      if (/^img/.test(k) || v === '' || v == null) return;
+      if (/^(img|_)/.test(k) && !['__lent', '__stock', '__walletHist'].includes(k) || k === 'baseData' || v === '' || v == null) return;   // _ = حقول داخلية، baseData = تكرار
       if (k === 'decRates') Object.entries(v).forEach(([y, r]) => row[k + ' ' + y] = r);
       else if (isObj(v)) kids.push([k, v]);
+      else if (k === 'cat') row[k] = ([...BGT_CATS, ...BGT_INC_CATS].find(c => c.k === v) || {}).n || v;
       else row[k] = k === 'type' && t === 'certs' ? (XL_CERT_TYPES[v] || v) : typeof v === 'boolean' ? (v ? 'نعم' : 'لا') : v;
     });
     if (Object.keys(row).length) add(t, { ...ctx, ...row });
-    const who = row.name || row.bank || row.title;
+    const who = t === 'months' ? [row.name, ctx.parent].filter(Boolean).join(' ') : row.name || row.bank || row.title;   // الشهر + السنة
     const next = who ? { ...ctx, parent: [who, row.num].filter(Boolean).join(' ') } : ctx;
     kids.forEach(([k, v]) => {
       if (isMonth(k)) { if (!selMonth || k === selMonth) walk(t, v, { ...next, month: monthLabel(k) }); return; }
@@ -513,11 +514,15 @@ function _xlDetailSheets(wb, data, selMonth) {
     });
   };
   walk('إعدادات', data, {});
-  Object.entries(tables).forEach(([t, list]) => {
+  return Object.entries(tables).map(([t, list]) => {
     const cols = [...new Set(list.flatMap(r => Object.keys(r)))];
-    const rows = [cols.map(c => XL_COLS[c] || c), ...list.map(r => cols.map(c => typeof r[c] === 'string' ? r[c].slice(0, 32000) : (r[c] ?? '')))];
-    _xlAppend(wb, 'تفاصيل ' + (XL_NAMES[t] || t), rows);
+    return { name: XL_NAMES[t] || t, head: cols.map(c => XL_COLS[c] || c), rows: list.map(r => cols.map(c => r[c] ?? '')) };
   });
+}
+
+function _xlDetailSheets(wb, data, selMonth) {
+  _detailTables(data, selMonth).forEach(t => _xlAppend(wb, 'تفاصيل ' + t.name,
+    [t.head, ...t.rows.map(r => r.map(c => typeof c === 'string' ? c.slice(0, 32000) : c))]));
 }
 
 async function exportToExcel(selMonth) {
@@ -678,202 +683,106 @@ async function exportToExcel(selMonth) {
 // 📄  PDF EXPORT — html2canvas + jsPDF (Arabic-safe)
 // ════════════════════════════════════════════════════
 async function exportToPDF(selMonth) {
+  if (_bkBudgetNotReady()) { toast('⏳ الميزانية لسه بتتحمّل من السحابة — استنى لحد ما تظهر ☁️ متزامن وجرّب تاني'); return; }
   _expShowOverlay('جاري تحضير ملف PDF…');
+  let host;
   try {
-    // تحميل المكتبات
-    if (!window.html2canvas) {
-      await new Promise((res, rej) => {
-        const s = document.createElement('script');
-        s.src = 'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js';
-        s.onload = res; s.onerror = rej;
-        document.head.appendChild(s);
-      });
-    }
-    if (!window.jspdf) {
-      await new Promise((res, rej) => {
-        const s = document.createElement('script');
-        s.src = 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';
-        s.onload = res; s.onerror = rej;
-        document.head.appendChild(s);
-      });
-    }
+    const load = src => new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = rej; document.head.appendChild(s); });
+    if (!window.html2canvas) await load('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js');
+    if (!window.jspdf) await load('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');
 
     const today = new Date();
-    const allKeys = Object.keys(state).filter(k => /^\d{4}-\d{2}$/.test(k)).sort()
-      .filter(k => !selMonth || k === selMonth);
-    const allMonthsData = allKeys.map(k => ({ key: k, label: monthLabel(k), d: state[k], s: computeMonthStats(state[k], k) }));
-    const activeKey = selMonth || currentMonth;
-    const d = state[activeKey] || getData();
-    const s = computeMonthStats(d, activeKey);
-    const label = monthLabel(activeKey);
-    const dateStr = today.toLocaleDateString(_numLocale());
+    const esc = v => String(v).replace(/[&<>"]/g, c => '&#' + c.charCodeAt(0) + ';');
+    const fmtN = n => (parseFloat(n) || 0).toLocaleString(_numLocale(), { maximumFractionDigits: 2 });
+    const label = selMonth ? 'شهر ' + monthLabel(selMonth) : 'كل الشهور';
 
-    function fmtN(n) { return (parseFloat(n)||0).toLocaleString(_numLocale(),{maximumFractionDigits:0}); }
-
-    // بناء HTML
-    function tableHtml(headers, rows) {
-      const ths = headers.map(h => `<th>${h}</th>`).join('');
-      const trs = rows.map((r,i) => `<tr class="${i%2?'alt':''}">` + r.map(c=>`<td>${c}</td>`).join('') + '</tr>').join('');
-      return `<table><thead><tr>${ths}</tr></thead><tbody>${trs}</tbody></table>`;
-    }
-
-    function sectionHtml(title, tableH) {
-      return `<div class="section"><div class="sec-title">${title}</div>${tableH}</div>`;
-    }
-
-    // شهادات
-    let certsHtml = '';
-    if (d.certs && d.certs.length) {
-      const rows = d.certs.map(c => {
-        const monthly = c.type==='decreasing' ? calcDecreasingMonthly(c) : parseNum(c.amount)*parseNum(c.rate)/100/12;
-        const daysLeft = c.endDate ? Math.round((new Date(c.endDate)-today)/86400000) : '-';
-        return [c.bank||'-', c.num||'-', c.type==='decreasing'?'متناقص':'ثابت',
-          fmtN(c.amount)+' ج', c.rate+'%', fmtN(monthly)+' ج', daysLeft+(daysLeft!=='-'?' يوم':'')];
-      });
-      certsHtml = sectionHtml(`الشهادات البنكية (${d.certs.length})`,
-        tableHtml(['البنك','رقم','النوع','الأصل','النسبة%','العائد الشهري','ينتهي'], rows));
-    }
-
-    // صناديق
-    let fundsHtml = '';
-    if (d.funds && d.funds.length) {
-      const rows = d.funds.map(f => [f.name||'-', fmtN(f.amount)+' ج', f.dailyRate+'%', fmtN(calcFundMonthlyReturn(f))+' ج']);
-      fundsHtml = sectionHtml(`صناديق الاستثمار (${d.funds.length})`,
-        tableHtml(['اسم الصندوق','الأصل','المعدل اليومي%','العائد الشهري'], rows));
-    }
-
-    // فيزا
-    let visaHtml = '';
-    if (d.visa && d.visa.length) {
-      const rows = d.visa.map(v => {
-        const req=parseNum(v.required), paid=parseNum(v.paidAmount);
-        return [v.name||'-', fmtN(req)+' ج', fmtN(paid)+' ج', fmtN(Math.max(0,req-paid))+' ج',
-          v.dueDay?'يوم '+v.dueDay:'-', v.paid?'✓ مسدد':'معلق'];
-      });
-      visaHtml = sectionHtml(`بطاقات الفيزا (${d.visa.length})`,
-        tableHtml(['البطاقة','المطلوب','المدفوع','المتبقي','الاستحقاق','الحالة'], rows));
-    }
-
-    // ديون
-    let debtsHtml = '';
-    if (d.debts && d.debts.length) {
-      const rows = d.debts.map(dd => [dd.name||'-', fmtN(dd.monthly)+' ج', dd.dueDay||'-', dd.paid?'✓ مسدد':'معلق']);
-      debtsHtml = sectionHtml(`الأقساط والديون (${d.debts.length})`,
-        tableHtml(['الاسم','القسط الشهري','يوم الاستحقاق','الحالة'], rows));
-    }
-
-    // ملخص الشهور
-    let allMonthsHtml = '';
-    if (allMonthsData.length > 1) {
-      const rows = allMonthsData.map(({label:ml, s:ms}) => [
-        ml, fmtN(ms.totalReturn)+' ج', fmtN(ms.totalOut)+' ج',
-        (ms.net>=0?'+':'')+fmtN(ms.net)+' ج',
-        fmtN(ms.certsPrincipal+ms.fundsPrincipal)+' ج'
-      ]);
-      allMonthsHtml = sectionHtml(`ملخص كل الشهور (${allMonthsData.length})`,
-        tableHtml(['الشهر','العائد','الالتزامات','الصافي','رأس المال'], rows));
-    }
-
-    // ميزانية
-    let bgtHtml = '';
-    const bgtMonths = [];
-    (BG.years||[]).forEach(y2 => y2.months.forEach(m => { if(bgtTotalInc(m)>0||bgtTotalExp(m)>0) bgtMonths.push({y:y2.name,m}); }));
-    if (bgtMonths.length) {
-      const rows = bgtMonths.map(({y:yr,m}) => {
-        const inc=bgtTotalInc(m), exp=bgtTotalExp(m);
-        const cats = BGT_CATS.map(c=>(m.items||[]).filter(i=>i.cat===c.k).reduce((sm,i)=>sm+(i.amt||0),0));
-        return [yr, m.name, fmtN(inc)+' ج', ...cats.map(v=>v>0?fmtN(v)+' ج':'-'), fmtN(exp)+' ج', (inc-exp>=0?'+':'')+fmtN(inc-exp)+' ج'];
-      });
-      bgtHtml = sectionHtml('الميزانية الشهرية',
-        tableHtml(['السنة','الشهر','الدخل',...BGT_CATS.map(c=>c.n),'المصروف','الصافي'], rows));
-    }
-
-    const htmlContent = `<!DOCTYPE html>
-<html lang="ar" dir="rtl">
-<head>
-<meta charset="UTF-8">
-<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&display=swap" rel="stylesheet">
-<style>
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  body { font-family: 'Cairo', sans-serif; background: #fff; color: #1a1814; font-size: 12px; width: 794px; }
-  .header { background: var(--accent); color: #fff; padding: 18px 24px; text-align: center; }
-  .header h1 { font-size: 20px; font-weight: 900; }
-  .header p { font-size: 11px; opacity: 0.85; margin-top: 4px; }
-  .cards { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 16px 24px; }
-  .card { border-radius: 8px; padding: 12px 16px; color: #fff; }
-  .card .lbl { font-size: 10px; opacity: 0.9; }
-  .card .val { font-size: 16px; font-weight: 900; margin-top: 2px; }
-  .card.green { background: var(--accent); }
-  .card.red { background: #b95032; }
-  .card.blue { background: #4a5080; }
-  .card.teal { background: #3c8260; }
-  .section { padding: 0 24px 16px; }
-  .sec-title { background: var(--surface); color: var(--accent); font-weight: 700; font-size: 13px; padding: 7px 12px; margin-bottom: 6px; border-right: 4px solid var(--accent); }
-  table { width: 100%; border-collapse: collapse; font-size: 10.5px; }
-  th { background: var(--accent); color: #fff; padding: 6px 8px; text-align: right; font-weight: 700; }
-  td { padding: 5px 8px; text-align: right; border-bottom: 1px solid #e8e4dc; }
-  tr.alt td { background: #f8fbf5; }
-  .footer { text-align: center; color: #999; font-size: 9px; padding: 12px; border-top: 1px solid #e0dbd0; margin-top: 8px; }
-</style>
-</head>
-<body>
-<div class="header">
-  <h1>📊 تقرير Vault</h1>
-  <p>شهر ${label}  •  تاريخ التصدير: ${dateStr}</p>
-</div>
-<div class="cards">
-  <div class="card green"><div class="lbl">العائد الشهري الكلي</div><div class="val">${fmtN(s.totalReturn)} ج.م</div></div>
-  <div class="card red"><div class="lbl">إجمالي الالتزامات</div><div class="val">${fmtN(s.totalOut)} ج.م</div></div>
-  <div class="card ${s.net>=0?'teal':'red'}"><div class="lbl">الصافي الشهري</div><div class="val">${s.net>=0?'+':''}${fmtN(s.net)} ج.م</div></div>
-  <div class="card blue"><div class="lbl">رأس المال الكلي</div><div class="val">${fmtN(s.certsPrincipal+s.fundsPrincipal)} ج.م</div></div>
-</div>
-${certsHtml}${fundsHtml}${visaHtml}${debtsHtml}${_lentHtml()}${allMonthsHtml}${bgtHtml}
-<div class="footer">Vault  •  ${today.toLocaleString(_numLocale())}</div>
-</body></html>`;
-
-    // إنشاء iframe مخفي للرسم
-    const iframe = document.createElement('iframe');
-    iframe.style.cssText = 'position:fixed;left:-9999px;top:0;width:794px;height:1px;border:none;';
-    document.body.appendChild(iframe);
-    iframe.contentDocument.open();
-    iframe.contentDocument.write(htmlContent);
-    iframe.contentDocument.close();
-
-    // انتظر تحميل الخط
-    await new Promise(r => setTimeout(r, 1200));
-
-    const canvas = await html2canvas(iframe.contentDocument.body, {
-      scale: 2, useCORS: true, allowTaint: true,
-      width: 794,
-      height: iframe.contentDocument.body.scrollHeight,
-      windowWidth: 794,
+    // ملخص الشهور + ملخص الميزانية، وبعدهم كل التفاصيل (نفس بيانات شيتات Excel)
+    const summary = Object.keys(state).filter(k => /^\d{4}-\d{2}$/.test(k) && (!selMonth || k === selMonth)).sort().map(k => {
+      const s = computeMonthStats(state[k], k);
+      return [monthLabel(k), s.totalReturn, s.totalOut, s.net, s.certsPrincipal + s.fundsPrincipal];
     });
-    document.body.removeChild(iframe);
+    const budget = [];
+    (BG.years || []).forEach(y => y.months.forEach(m => {
+      const inc = bgtTotalInc(m), exp = bgtTotalExp(m);
+      if (inc || exp) budget.push([y.name, m.name, inc, exp, inc - exp]);
+    }));
+    const tables = [
+      { name: 'ملخص الشهور', head: ['الشهر', 'العائد', 'الالتزامات', 'الصافي', 'رأس المال'], rows: summary },
+      { name: 'ملخص الميزانية', head: ['السنة', 'الشهر', 'الدخل', 'المصروف', 'الصافي'], rows: budget },
+      ..._detailTables(buildBackup().data, selMonth)
+    ].filter(t => t.rows.length);
+
+    // صفحة A4 بالعرض = 1123×794. كل صفحة بتترسم لوحدها عشان الموبايل ما يتخطاش حد الـ canvas
+    // iframe معزول: ستايلات التطبيق (وخاصة جداول الموبايل) ما تأثرش على صفحات الـ PDF
+    host = document.createElement('iframe');
+    host.style.cssText = 'position:fixed;left:-99999px;top:0;width:1123px;height:794px;border:0';
+    document.body.appendChild(host);
+    const doc = host.contentDocument;
+    doc.open();
+    doc.write('<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700&display=swap"><style>*{margin:0;padding:0;box-sizing:border-box}body{width:1123px;background:#fff;color:#1a1814;font-family:Cairo,Tahoma,Arial,sans-serif}</style></head><body></body></html>');
+    doc.close();
+    await new Promise(r => setTimeout(r, 1200));   // تحميل الخط
+    await doc.fonts.ready;
 
     const { jsPDF } = window.jspdf;
-    const pdf = new jsPDF({ orientation: 'portrait', unit: 'pt', format: 'a4' });
-    const pageW = pdf.internal.pageSize.getWidth();
-    const pageH = pdf.internal.pageSize.getHeight();
-    const imgW = pageW;
-    const imgH = (canvas.height * pageW) / canvas.width;
-    const imgData = canvas.toDataURL('image/jpeg', 0.92);
+    const pdf = new jsPDF({ orientation: 'landscape', unit: 'pt', format: 'a4' });
+    const pageW = pdf.internal.pageSize.getWidth(), pageH = pdf.internal.pageSize.getHeight();
+    let page, body, pages = 0;
+    const newPage = () => {
+      doc.body.innerHTML = `<div style="width:1123px;height:794px;padding:28px 32px;box-sizing:border-box;background:#fff;overflow:hidden">
+        <div style="font-size:12px;color:#555;border-bottom:2px solid #444;padding-bottom:6px">تقرير Vault • ${esc(label)} • ${today.toLocaleDateString(_numLocale())}</div><div></div></div>`;
+      page = doc.body.firstElementChild; body = page.lastElementChild;
+    };
+    const flush = async () => {
+      if (!body.children.length) return;
+      const canvas = await html2canvas(page, { scale: 1.5, backgroundColor: '#ffffff', windowWidth: 1123 });
+      if (pages++) pdf.addPage();
+      pdf.addImage(canvas.toDataURL('image/jpeg', 0.85), 'JPEG', 0, 0, pageW, pageH);
+      newPage();
+    };
+    const fits = () => body.offsetTop + body.offsetHeight <= 766;
+    newPage();
 
-    // تقسيم على صفحات
-    let yPos = 0;
-    while (yPos < imgH) {
-      if (yPos > 0) pdf.addPage();
-      pdf.addImage(imgData, 'JPEG', 0, -yPos, imgW, imgH);
-      yPos += pageH;
+    // الجداول العريضة بتتقسم لأجزاء، وأعمدة التعريف (الشهر/الاسم) بتتكرر في كل جزء
+    const ID = ['الشهر', 'السنة', 'تابع لـ', 'الاسم', 'البنك', 'العنوان'];
+    for (const t of tables) {
+      const idx = t.head.map((_, i) => i);
+      const ids = idx.filter(i => ID.includes(t.head[i])).slice(0, 3);
+      const rest = idx.filter(i => !ids.includes(i));
+      const parts = [];
+      for (let i = 0; i === 0 || i < rest.length; i += 8 - ids.length) parts.push([...ids, ...rest.slice(i, i + 8 - ids.length)]);
+      for (let p = 0; p < parts.length; p++) {
+        let tbody;
+        const start = () => {
+          const box = document.createElement('div');
+          box.innerHTML = `<div style="font-size:14px;font-weight:700;margin:12px 0 6px">${esc(t.name)}${parts.length > 1 ? ` (${p + 1}/${parts.length})` : ''}</div>
+            <table style="width:100%;border-collapse:collapse;table-layout:fixed;font-size:11px"><thead><tr>${parts[p].map(i => `<th style="border:1px solid #bbb;background:#eee;padding:4px;text-align:right;overflow-wrap:anywhere">${esc(t.head[i])}</th>`).join('')}</tr></thead><tbody></tbody></table>`;
+          body.appendChild(box); tbody = box.querySelector('tbody');
+          return box;
+        };
+        let box = start();
+        for (const row of t.rows) {
+          const tr = document.createElement('tr');
+          tr.innerHTML = parts[p].map(i => `<td style="border:1px solid #ddd;padding:3px 4px;text-align:right;overflow-wrap:anywhere">${esc(typeof row[i] === 'number' && !/id|المفتاح|السنة/i.test(t.head[i]) ? fmtN(row[i]) : String(row[i]).slice(0, 600))}</td>`).join('');
+          tbody.appendChild(tr);
+          if (!fits()) {
+            tr.remove();
+            if (!tbody.children.length) box.remove();
+            if (body.children.length) { await flush(); _expShowOverlay(`جاري تحضير ملف PDF… صفحة ${pages + 1}`); }
+            box = start(); tbody.appendChild(tr);
+          }
+        }
+      }
     }
+    await flush();
 
-    const fileName = selMonth
-      ? `شيت_استثمار_${label}_${today.toISOString().slice(0,10)}.pdf`
-      : `شيت_استثمار_كامل_${today.toISOString().slice(0,10)}.pdf`;
-    pdf.save(fileName);
+    pdf.save(`تقرير_Vault_${selMonth ? monthLabel(selMonth) : 'كامل'}_${today.toISOString().slice(0, 10)}.pdf`);
     _expHideOverlay();
-  } catch(e) {
+  } catch (e) {
     _expHideOverlay();
     alert('خطأ في تصدير PDF: ' + e.message);
     console.error(e);
+  } finally {
+    if (host) host.remove();
   }
 }

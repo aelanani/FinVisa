@@ -66,7 +66,7 @@ try {
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/12.13.0/firebase-auth.js">
 <link rel="manifest" href="manifest.json">
 <link rel="stylesheet" href="style.css?v=44e990a1">
-<link rel="stylesheet" href="polish.css?v=1a36a140">
+<link rel="stylesheet" href="polish.css?v=b5266b9b">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs><linearGradient id="mzTile" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--lg-t1)"/><stop offset="1" style="stop-color:var(--lg-t2)"/></linearGradient><linearGradient id="mzMetal" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--lg-b2)"/><stop offset="1" style="stop-color:var(--lg-b3)"/></linearGradient><radialGradient id="mzGlow"><stop offset="0" style="stop-color:var(--lg-glow)"/><stop offset="1" style="stop-color:var(--lg-glow);stop-opacity:0"/></radialGradient></defs></svg>
@@ -1189,12 +1189,12 @@ document.addEventListener('DOMContentLoaded', () => applyLanguage(APP_LANG));
       </div>
       <div class="section-body" style="padding:14px">
         <div style="display:flex;gap:9px;flex-wrap:wrap">
-          <button class="btn btn-success" onclick="exportCSV()" style="flex:1;min-width:130px;padding:11px;font-size:0.85rem">📊 تصدير Excel/CSV</button>
-          <button class="btn btn-warning" onclick="exportPDF()" style="flex:1;min-width:130px;padding:11px;font-size:0.85rem">📄 تصدير / طباعة PDF</button>
+          <button class="btn btn-success" onclick="exportToExcel(null)" style="flex:1;min-width:130px;padding:11px;font-size:0.85rem">📊 تصدير Excel (كل البيانات)</button>
+          <button class="btn btn-warning" onclick="exportToPDF(null)" style="flex:1;min-width:130px;padding:11px;font-size:0.85rem">📄 تصدير PDF (كل البيانات)</button>
         </div>
         <div style="font-size:0.74rem;color:var(--muted);line-height:1.9;margin-top:10px">
-          <p>📊 ملف CSV بيفتح في Excel أو Google Sheets لكل أرقام الشهر الحالي</p>
-          <p>📄 PDF تقرير منسّق — اختر "حفظ كـ PDF" من نافذة الطباعة</p>
+          <p>📊 ملف Excel فيه كل البيانات لكل الشهور، وبيفتح في Google Sheets كمان</p>
+          <p>📄 PDF فيه كل البيانات، وبينزل كملف على جهازك</p>
         </div>
       </div>
     </div>
@@ -1437,7 +1437,7 @@ document.addEventListener('DOMContentLoaded', () => applyLanguage(APP_LANG));
     <select id="lentDir" style="padding:10px;border:1px solid var(--border);border-radius:10px;background:var(--surface);color:inherit"><option value="ليا">سلّفت</option><option value="عليا">استلفت</option></select>
     <input id="lentName" placeholder="الاسم" style="flex:2;min-width:120px;padding:10px;border:1px solid var(--border);border-radius:10px;background:var(--surface);color:inherit">
     <input id="lentAmt" type="number" inputmode="decimal" placeholder="المبلغ" style="flex:1;min-width:90px;padding:10px;border:1px solid var(--border);border-radius:10px;background:var(--surface);color:inherit">
-    <button type="button" onclick="addLent()" style="padding:10px 16px;border:0;border-radius:10px;background:#d97757;color:#fff;font:inherit">+ إضافة</button>
+    <button type="button" class="lent-add" onclick="addLent()" style="padding:10px 16px;border:0;border-radius:10px;background:var(--accent);color:#fff;font:inherit">+ إضافة</button>
   </div>
   <div id="lentList"></div>
 </div>
@@ -1923,9 +1923,9 @@ document.addEventListener('DOMContentLoaded', () => applyLanguage(APP_LANG));
 
 <div class="toast" id="toast"></div>
 
-<script defer src="app-main.js?v=6d012765"></script>
+<script defer src="app-main.js?v=27b0043a"></script>
 
-<script defer src="theme-ui.js?v=3568b9a6"></script>
+<script defer src="theme-ui.js?v=50d08415"></script>
 
 <!-- ══ EXPORT MODAL ══ -->
 <div id="exportModal" style="position:fixed;inset:0;z-index:8000;background:rgba(0,0,0,0.55);align-items:flex-end;justify-content:center" onclick="if(event.target===this)closeExportModal()">

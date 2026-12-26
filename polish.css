@@ -506,3 +506,60 @@ html.auth-pass #authOverlay { display: none !important; }
   --bg: #1F2429; --text: #F3EFEA; --text2: #C8C3BC; --muted: #8F959C; --surface: #2A3037; --border: #3A424B;
   background: radial-gradient(90% 75% at 50% 46%, color-mix(in srgb, var(--accent) 9%, #1F2429) 0%, #1F2429 72%);
 }
+
+/* ══════════════════════════════════════════════════════════════
+   الثيمات الغامقة: نفس بنية Claude الداكن (أسطح صلبة + حدود ظاهرة + نص واضح)
+   ══════════════════════════════════════════════════════════════ */
+:root[data-theme="midnight"]  { --bg:#1d2026; --surface:#272b33; --card:#272b33; --border:#3b414c; --border2:#505866; --text:#f1f3f6; --text2:#c5cad3; --muted:#9ca4b1; --accent:#6ea8f7; --accent2:#8bbcf9; }
+:root[data-theme="emerald"]   { --bg:#1d2220; --surface:#272e2b; --card:#272e2b; --border:#3a4540; --border2:#4f5d56; --text:#eff5f2; --text2:#c2cfc8; --muted:#98a79f; --accent:#4cc79a; --accent2:#6fd6af; }
+:root[data-theme="blackgold"] { --bg:#1f1e1b; --surface:#2a2925; --card:#2a2925; --border:#424037; --border2:#595649; --text:#f5f3ec; --text2:#cdc9bc; --muted:#a29e90; --accent:#dfb455; --accent2:#eac877; }
+[data-theme="midnight"] body::before, [data-theme="emerald"] body::before, [data-theme="blackgold"] body::before { content: none; }
+
+/* نص غامق فوق أزرار لون التمييز (الأبيض كان بيوصل لتباين 1.9) */
+:root:is([data-theme="claudedark"],[data-theme="midnight"],[data-theme="emerald"],[data-theme="blackgold"])
+:is(.bgt-ms-year.active, .bgt-ms-act.primary, .bgt-ms-chip.active, .bgt-ms-pill.active, .bgt-subtab.active, .ux-primary, .rem-add-btn, .rem-chip.active, .rem-toggle label.active, label.active, .vq-add, .btn-primary, .wc-add-btn, .lent-add),
+:root:is([data-theme="claudedark"],[data-theme="midnight"],[data-theme="emerald"],[data-theme="blackgold"])
+:is(.bgt-ms-year.active, .bgt-ms-pill.active, .bgt-subtab.active, .rem-chip.active) * { color: #17161a !important; }
+
+/* ألوان inline غامقة كانت بتختفي على الخلفية الداكنة (زي "أسوأ شهر") */
+:root:is([data-theme="claudedark"],[data-theme="midnight"],[data-theme="emerald"],[data-theme="blackgold"]) [style*="color:#922b18"] { color: var(--pl-bad) !important; }
+:root:is([data-theme="claudedark"],[data-theme="midnight"],[data-theme="emerald"],[data-theme="blackgold"]) [style*="color:#8b6020"] { color: var(--pl-warn) !important; }
+:root:is([data-theme="claudedark"],[data-theme="midnight"],[data-theme="emerald"],[data-theme="blackgold"]) .bgt-red { color: var(--pl-bad) !important; }
+:root:is([data-theme="claudedark"],[data-theme="midnight"],[data-theme="emerald"],[data-theme="blackgold"]) .bgt-green { color: var(--pl-ok) !important; }
+
+/* ─── كارت السلف ─── */
+#lentCard { padding: 14px; }
+#lentCard h3 { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; }
+#lentTotal { float: none !important; font-size: .85em; color: var(--text2); }
+#lentList > div { flex-wrap: wrap; }
+
+/* ─── الموبايل ─── */
+@media (max-width: 600px) {
+  /* شريط الملخص: كل الأرقام ظاهرة بدل ما تتقص برا الشاشة */
+  :root .page-sticky-bar.visible { position: static; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); max-height: none; overflow: visible; padding: 10px; gap: 8px; margin-bottom: 10px; }
+  :root .page-sticky-bar .psb-title { grid-column: 1 / -1; }
+  :root .page-sticky-bar .psb-divider { display: none; }
+  :root .page-sticky-bar .psb-chip { flex-direction: column; align-items: flex-start; gap: 2px; border-radius: 12px; white-space: normal; min-width: 0; }
+  #lentCard #lentName { flex: 1 1 100% !important; order: -1; }
+  #lentCard button[onclick="addLent()"] { flex: 1 1 100%; }
+  /* مساحة تحت عشان زرار + ما يغطيش آخر سطر */
+  :root .content { padding-bottom: 96px; }
+}
+
+/* السجل الشهري للبورصة: يفضل جدول بعناوينه على الموبايل (ستايل الكروت العام كان بيخفي العناوين) */
+:root .stock-tbl-wrap { overflow-x: auto; }
+:root .stock-tbl { display: table !important; width: 100%; min-width: 0; }
+:root .stock-tbl thead { display: table-header-group !important; }
+:root .stock-tbl tbody { display: table-row-group !important; }
+:root .stock-tbl tr { display: table-row !important; }
+:root .stock-tbl :is(th, td) { display: table-cell !important; width: auto !important; padding: 6px 3px !important; font-size: .72rem !important; text-align: center !important; }
+:root .stock-tbl :is(th, td)::before { content: none !important; }
+
+/* مربع "مستفيد؟" كان بيتمدد لمربع أبيض كبير */
+:root .cc-row input[type="checkbox"].paid-check { width: 24px !important; height: 24px !important; min-width: 0; flex: 0 0 24px; accent-color: var(--accent); }
+:root:is([data-theme="claudedark"],[data-theme="midnight"],[data-theme="emerald"],[data-theme="blackgold"]) { color-scheme: dark; }
+:root .stock-tbl small { display: block; }
+
+/* كارت العرض على الموبايل: المعلق وحركات الإنفاق بعرض الكارت كله بدل عمود ضيق مقصوص */
+:root #page-offers .cc-body-inner > div:not(.cc-row) { grid-column: 1 / -1 !important; }
+@media (max-width: 600px) { :root .stock-tbl :is(th, td) { font-size: .66rem !important; padding: 6px 1px !important; white-space: normal !important; overflow-wrap: anywhere; } :root .stock-tbl { table-layout: fixed; } }

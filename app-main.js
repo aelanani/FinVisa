@@ -4798,6 +4798,7 @@ function _bkParse(text) {
   if (reminders) reminders = reminders.filter(_bkIsObj);
   if (_bkIsObj(st.__stock)) clean.__stock = _bkClone(st.__stock);
   if (Array.isArray(st.__lent)) clean.__lent = st.__lent.filter(_bkIsObj);
+  if (_bkIsObj(st.__walletHist)) clean.__walletHist = _bkClone(st.__walletHist);
   return { st: clean, wallets, reminders, budget: budget ? _bkClone(budget) : null, full, monthCount: okMonths.length };
 }
 
