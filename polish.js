@@ -157,3 +157,40 @@
   if (document.body) start(); else document.addEventListener('DOMContentLoaded', start);
   window.plIcons = { refresh: function () { walk(document.body); } };
 })();
+
+/* ═══ كل القوايم والنوافذ: ما تتقصش من الشاشة، وزرار ✕ ثابت فوق مهما نزلت ═══ */
+(function () {
+  // [الإطار الخارجي، الصندوق اللي بيتسكرول]
+  var DIALOGS = [['.modal-overlay', '.modal-box'], ['.bgt-overlay', '.bgt-modal'], ['#exportModal', ':scope > div'],
+    ['.bgt-smart-sheet-ov', '.bgt-smart-sheet'], ['.img-modal-overlay', '.img-modal-box'], ['#uxQA', '.ux-qa-sheet'],
+    ['#bkInfoOverlay', ':scope > div'], ['#themeDropdown', null], ['#hdrMoreDropdown', null]];
+  function closeDialog(root, box) {
+    if (root.id === 'themeDropdown') { closeThemeDrop(); return closeHdrMore(); }
+    if (root.id === 'hdrMoreDropdown') return closeHdrMore();
+    // الأفضل نستخدم زرار القفل/الإلغاء الأصلي عشان أي تنظيف مرتبط بيه يتنفذ
+    var own = Array.prototype.filter.call(box.querySelectorAll('button'), function (b) {
+      return !b.classList.contains('vx-close') && (/close/i.test(b.id + ' ' + b.className + ' ' + b.getAttribute('onclick')) || /(إغلاق|إلغاء|Close|Cancel|لاحق|✕)/.test(b.textContent));
+    })[0];
+    if (own) return own.click();
+    root.classList.remove('open');
+    if (!/Modal$/.test(root.id)) root.remove();
+  }
+  function fix(root, sel) {
+    var box = sel ? root.querySelector(sel) : root;
+    if (!box) return;
+    box.classList.add('vx-fit');
+    if (box.querySelector(':scope > .vx-bar')) return;
+    var bar = document.createElement('div'); bar.className = 'vx-bar';
+    var x = document.createElement('button'); x.type = 'button'; x.className = 'vx-close'; x.setAttribute('aria-label', 'إغلاق'); x.textContent = '\u00d7';
+    x.addEventListener('click', function (e) { e.stopPropagation(); closeDialog(root, box); });
+    bar.appendChild(x); box.insertBefore(bar, box.firstChild);
+  }
+  function scan() { DIALOGS.forEach(function (d) { document.querySelectorAll(d[0]).forEach(function (r) { fix(r, d[1]); }); }); }
+  var queued = false;
+  new MutationObserver(function () {
+    if (queued) return; queued = true;
+    requestAnimationFrame(function () { queued = false; scan(); });
+  }).observe(document.body, { childList: true, subtree: true });
+  scan();
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && typeof closeThemeDrop === 'function') closeThemeDrop(); });
+})();
