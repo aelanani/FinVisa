@@ -5,15 +5,15 @@
 
 // اسم الكاش جديد (Vault) عشان الهوية الجديدة (الاسم + اللوجو + الأيقونات + الثيم الرمادي) تتحمّل فريش،
 // وبيتمسح الكاش القديم تلقائيًا في حدث activate
-const CACHE_NAME = 'vault-1e6b06';
+const CACHE_NAME = 'vault-9314ae';
 const OFFLINE_URL = 'index.html';
 
 // الملفات التي يتم تخزينها فور التثبيت (App Shell)
 const PRECACHE_ASSETS = [
   './',
   './index.html',
-  './style.css?v=44e990a1',
-  './polish.css?v=65f63cb5',
+  './style.css?v=d7234cb8',
+  './polish.css?v=1448f4d6',
   './manifest.json',
   './icon-192.png',
   './icon-512.png',
@@ -21,15 +21,16 @@ const PRECACHE_ASSETS = [
   './logo.svg',
   './favicon.svg',
   // BEGIN-JS-PRECACHE
-  './app-main.js?v=27b0043a',
-  './theme-ui.js?v=50d08415',
+  './release.js?v=498b26d6',
+  './app-main.js?v=c50fc15c',
+  './theme-ui.js?v=5d904c6f',
   './i18n-full.js?v=4b7aa0c1',
   './tabs-enhance.js?v=a5094891',
-  './ux-layer.js?v=0470a18f',
+  './ux-layer.js?v=87e0a24c',
   './quick-add.js?v=0be43254',
   './certs-debts-extras.js?v=4937d7b8',
-  './i18n-extra.js?v=ff7a2fcd',
-  './sync-status.js?v=cd98008a',
+  './i18n-extra.js?v=b0af5b04',
+  './sync-status.js?v=c4ef0b0d',
   './ui-text.js?v=78d88449',
   './polish.js?v=fb4d5751',
   './early-boot.js?v=8341ed9c'
@@ -41,8 +42,11 @@ self.addEventListener('install', (event) => {
   console.log('[SW] Installing...');
   event.waitUntil(
     caches.open(CACHE_NAME).then((cache) =>
-      // كل ملف لوحده: لو ملف فشل (أيقونة مثلًا) باقي الملفات تتخزّن عادي
-      Promise.all(PRECACHE_ASSETS.map((u) => cache.add(u).catch((err) => console.warn('[SW] precache miss:', u, err))))
+      // cache:'reload' يتخطى كاش المتصفح. ملفات الكود لازم تنجح كلها وإلا التثبيت يفشل وتفضل النسخة القديمة
+      Promise.all(PRECACHE_ASSETS.map((u) => cache.add(new Request(u, { cache: 'reload' })).catch((err) => {
+        if (/(\.(js|css|html|json)(\?|$))|\/$/.test(u)) throw err;
+        console.warn('[SW] precache miss:', u, err);
+      })))
     ).then(() => {
       console.log('[SW] Installed ✅');
       return self.skipWaiting();
@@ -57,7 +61,7 @@ self.addEventListener('activate', (event) => {
     caches.keys().then((cacheNames) => {
       return Promise.all(
         cacheNames
-          .filter((name) => name !== CACHE_NAME)
+          .filter((name) => name.startsWith('vault-') && name !== CACHE_NAME)
           .map((name) => {
             console.log('[SW] Deleting old cache:', name);
             return caches.delete(name);
@@ -70,20 +74,9 @@ self.addEventListener('activate', (event) => {
   );
 });
 
-// ── فتح التطبيق: من الكاش فورًا (Stale-While-Revalidate) — مفيش انتظار للشبكة وقت التشغيل،
-//    والنسخة الجديدة بتتحمّل في الخلفية وتظهر في الفتح الجاي ──
-function navigateCacheFirst(request, event) {
-  return caches.match(request, { ignoreSearch: true }).then((cached) => {
-    const net = fetch(request, { cache: 'no-store' }).then((response) => {
-      if (response.ok) {
-        const clone = response.clone();
-        caches.open(CACHE_NAME).then((cache) => cache.put(request, clone));
-      }
-      return response;
-    });
-    event.waitUntil(net.catch(() => {}));
-    return cached || net.catch(() => caches.match(OFFLINE_URL));
-  });
+// ── فتح التطبيق: index.html من كاش نفس النسخة (متطابق مع ملفاتها). التحديث بييجي مع sw.js الجديد بس ──
+function navigateCacheFirst(request) {
+  return caches.open(CACHE_NAME).then((cache) => cache.match(OFFLINE_URL)).then((cached) => cached || fetch(request));
 }
 
 // ── حدث الفتش: استراتيجية هجينة ──
@@ -132,8 +125,8 @@ self.addEventListener('fetch', (event) => {
   }
 
   // ━━ HTML (index.html) → من الكاش فورًا + تحديث في الخلفية ━━
-  if (request.mode === 'navigate' || request.destination === 'document') {
-    event.respondWith(navigateCacheFirst(request, event));
+  if ((request.mode === 'navigate' || request.destination === 'document') && /\/(index\.html)?$/.test(url.pathname)) {
+    event.respondWith(navigateCacheFirst(request));
     return;
   }
 

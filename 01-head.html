@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-theme="light">
+<head>
+<style>html{background:#1F2429}</style>
+<script src="release.js?v=f449216d"></script>
+<script>
+// نطبّق الثيم المحفوظ فورًا (قبل ما أي CSS يترسم) عشان شاشة التحميل والصفحة كلها
+// تظهر بألوان الثيم الصح من أول لحظة، بدل ما تومض بالثيم الافتراضي (light) لحظة
+// قبل ما الكود الرئيسي يشتغل ويطبّق الثيم المحفوظ.
+try {
+  var _savedTheme = localStorage.getItem('appTheme');
+  // أول مرة بعد تحديث Claude skin: نحوّل للثيم الجديد (فاتح/داكن حسب النظام)، وبعدها اختيارك محفوظ
+  if (localStorage.getItem('skinClaude1') !== '1') {
+    _savedTheme = _savedTheme || 'gray';
+    localStorage.setItem('appTheme', _savedTheme); localStorage.setItem('skinClaude1', '1');
+  }
+  document.documentElement.setAttribute('data-theme', _savedTheme || 'gray');   // مستخدم جديد → الهوية الجديدة؛ المستخدم القديم بيفضل على ثيمه
+} catch(e) {}
+// لو مساحة المتصفح امتلت: نمسك الخطأ بدل ما يفشل الحفظ بصمت، وننبّه المستخدم ياخد نسخة احتياطية
+(function () {
+  try {
+    var _orig = Storage.prototype.setItem, _warned = false;
+    Storage.prototype.setItem = function (k, v) {
+      try { return _orig.call(this, k, v); }
+      catch (e) {
+        var quota = e && (e.name === 'QuotaExceededError' || e.name === 'NS_ERROR_DOM_QUOTA_REACHED' || e.code === 22 || e.code === 1014);
+        if (!quota) throw e;
+        console.error('Storage quota exceeded:', k);
+        if (!_warned) {
+          _warned = true;
+          setTimeout(function () { _warned = false; }, 60000);
+          var show = function () {
+            var b = document.createElement('div');
+            b.setAttribute('role', 'alert');
+            b.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:100000;background:#991b1b;color:#fff;padding:12px 16px;font:700 0.85rem Cairo,sans-serif;text-align:center;direction:rtl;box-shadow:0 4px 16px rgba(0,0,0,.35)';
+            b.innerHTML = '⚠️ مساحة التخزين في المتصفح امتلت — آخر تعديلات ممكن ما تتحفظش. صدّر نسخة احتياطية الأول وامسح بيانات قديمة. <button style="margin-inline-start:10px;padding:4px 12px;border:0;border-radius:8px;font:inherit;cursor:pointer" onclick="try{exportJSON()}catch(e){}">📥 تصدير</button> <button style="margin-inline-start:6px;padding:4px 10px;border:0;border-radius:8px;font:inherit;cursor:pointer;background:transparent;color:#fff" onclick="this.parentNode.remove()">✕</button>';
+            document.body.appendChild(b);
+          };
+          if (document.body) show(); else window.addEventListener('DOMContentLoaded', show, { once: true });
+        }
+        return undefined;
+      }
+    };
+  } catch (e) {}
+})();
+</script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Vault</title>
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" sizes="192x192" href="icon-192.png">
+<meta name="theme-color" content="#1F2429">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Vault">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://www.gstatic.com" crossorigin>
+<!-- الخط بيتحمّل بدون ما يوقّف رسم الصفحة (لو النت ضعيف يظهر بخط النظام وبعدها يتبدّل) -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700;900&display=swap" media="print" onload="this.media='all'">
+<noscript><noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700;900&display=swap"></noscript></noscript>
+<!-- Firebase: ابدأ تحميله بالتوازي بدل ما تستنى لحد ما الـ HTML الكبير يخلّص parsing -->
+<link rel="modulepreload" href="https://www.gstatic.com/firebasejs/12.13.0/firebase-app.js">
+<link rel="modulepreload" href="https://www.gstatic.com/firebasejs/12.13.0/firebase-database.js">
+<link rel="modulepreload" href="https://www.gstatic.com/firebasejs/12.13.0/firebase-auth.js">
+<link rel="manifest" href="manifest.json">
+<link rel="stylesheet" href="style.css?v=d7234cb8">
+<link rel="stylesheet" href="polish.css?v=1448f4d6">

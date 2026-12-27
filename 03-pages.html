@@ -1,0 +1,838 @@
+  <!-- OVERVIEW PAGE -->
+  <div id="page-overview" class="page">
+
+    <!-- ═══ Smart Stats AI Insight Card ═══ -->
+    <div class="smart-stats-card" id="smartStatsCard">
+      <div class="smart-stats-header">
+        <div class="smart-stats-title">
+          <span>✨</span>
+          Smart Stats
+          <span class="smart-stats-badge">تحليل ذكي</span>
+        </div>
+        <div style="display:flex;gap:6px;align-items:center">
+          <button class="smart-stats-refresh" id="ssRefreshBtn" onclick="smartStatsRefresh()">
+            <span id="ssRefreshIcon">↻</span> تحديث
+          </button>
+        </div>
+      </div>
+      <div class="smart-stats-body">
+        <!-- Static chips row — always visible, instant -->
+        <div class="smart-stats-chips" id="ssChips"></div>
+        <!-- AI insight text -->
+        <div class="smart-stats-insight" id="ssInsight">
+          <div class="ss-spinner"></div>
+          <span style="font-size:0.78rem;color:var(--muted)">جاري تحليل بياناتك…</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="section-card">
+      <div class="section-header" onclick="toggleSection(this)">
+        <div class="section-title"><span style="font-size:16px;display:inline-block;vertical-align:middle;line-height:1">📅</span> ملخص الشهر السريع</div>
+        <span class="collapse-icon open">▼</span>
+      </div>
+      <div class="section-body">
+        <div id="monthGlanceContent" style="padding:14px"></div>
+      </div>
+    </div>
+    <div class="section-card">
+      <div class="section-header" onclick="toggleSection(this)">
+        <div class="section-title"><span style="font-size:16px;display:inline-block;vertical-align:middle;line-height:1">⏰</span> المواعيد القادمة</div>
+        <span class="collapse-icon open">▼</span>
+      </div>
+      <div class="section-body">
+        <div id="dueContent" style="padding:14px"></div>
+      </div>
+    </div>
+    <div class="section-card">
+      <div class="section-header" onclick="toggleSection(this)">
+        <div class="section-title"><span style="font-size:16px;display:inline-block;vertical-align:middle;line-height:1">📊</span> الأداء عبر الشهور</div>
+        <span class="collapse-icon open">▼</span>
+      </div>
+      <div class="section-body">
+        <div id="perfContent" style="padding:14px"></div>
+      </div>
+    </div>
+    <div class="section-card">
+      <div class="section-header" onclick="toggleSection(this)">
+        <div class="section-title"><span style="font-size:16px;display:inline-block;vertical-align:middle;line-height:1">⚖️</span> مقارنة بين شهرين</div>
+        <span class="collapse-icon open">▼</span>
+      </div>
+      <div class="section-body">
+        <div id="compareContent" style="padding:14px"></div>
+      </div>
+    </div>
+    <div class="section-card">
+      <div class="section-header" onclick="toggleSection(this)">
+        <div class="section-title"><span style="font-size:16px;display:inline-block;vertical-align:middle;line-height:1">📋</span> ملخص الشهر الحالي</div>
+        <span class="collapse-icon open">▼</span>
+      </div>
+      <div class="section-body">
+        <div id="overviewContent" style="padding:18px"></div>
+      </div>
+    </div>
+    <!-- فكرة ١٧: توقع الدخل المستقبلي -->
+    <div class="section-card">
+      <div class="section-header" onclick="toggleSection(this)">
+        <div class="section-title"><span style="font-size:16px;display:inline-block;vertical-align:middle;line-height:1">🔮</span> توقع الدخل المستقبلي</div>
+        <span class="collapse-icon open">▼</span>
+      </div>
+      <div class="section-body">
+        <div style="padding:14px">
+          <div style="font-size:0.78rem;color:var(--text2);margin-bottom:10px">العائد من الشهادات تلقائي — أضف دخل إضافي شهري (مرتب / عيادة):</div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;align-items:center">
+            <label style="font-size:0.8rem;color:var(--text2);font-weight:700">💼 مرتب شهري:</label>
+            <input class="fi-extra-input" type="number" lang="en" id="fiSalary" placeholder="0" inputmode="decimal" oninput="renderFutureIncome()">
+            <label style="font-size:0.8rem;color:var(--text2);font-weight:700">🏥 عيادة / أخرى:</label>
+            <input class="fi-extra-input" type="number" lang="en" id="fiClinic" placeholder="0" inputmode="decimal" oninput="renderFutureIncome()">
+            <span style="font-size:0.72rem;color:var(--muted)">ج.م/شهر</span>
+          </div>
+          <div id="futureIncContent"><div class="empty">افتح تاب الملخص لعرض التوقعات</div></div>
+        </div>
+      </div>
+    </div>
+    <div class="section-card">
+      <div class="section-header" onclick="toggleSection(this)">
+        <div class="section-title">📤 تصدير التقارير</div>
+        <span class="collapse-icon open">▼</span>
+      </div>
+      <div class="section-body" style="padding:14px">
+        <div style="display:flex;gap:9px;flex-wrap:wrap">
+          <button class="btn btn-success" onclick="exportToExcel(null)" style="flex:1;min-width:130px;padding:11px;font-size:0.85rem">📊 تصدير Excel (كل البيانات)</button>
+          <button class="btn btn-warning" onclick="exportToPDF(null)" style="flex:1;min-width:130px;padding:11px;font-size:0.85rem">📄 تصدير PDF (كل البيانات)</button>
+        </div>
+        <div style="font-size:0.74rem;color:var(--muted);line-height:1.9;margin-top:10px">
+          <p>📊 ملف Excel فيه كل البيانات لكل الشهور، وبيفتح في Google Sheets كمان</p>
+          <p>📄 PDF فيه كل البيانات، وبينزل كملف على جهازك</p>
+        </div>
+      </div>
+    </div>
+    <div class="section-card">
+      <div class="section-header" onclick="toggleSection(this)">
+        <div class="section-title">🔄 مزامنة البيانات</div>
+        <span class="collapse-icon open">▼</span>
+      </div>
+      <div class="section-body" style="padding:14px">
+        <div class="sync-bar">
+          <div class="sync-bar-text">💾 نسخة احتياطية كاملة (JSON) — بتشمل كل التبويبات: الميزانية • الفيزا • المحافظ • الشهادات والصناديق • العروض والنقاط • المديونيات • التذكيرات. صدّرها وارفعها على أي جهاز لاسترجاع كل حاجة زي ما كانت.</div>
+          <button class="btn btn-success" onclick="exportJSON()">⬇ تصدير</button>
+          <button class="btn btn-primary" onclick="askImport('importFile2')">⬆ استيراد</button>
+          <input type="file" id="importFile2" accept=".json,.xlsx,application/json,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" style="display:none" onchange="importJSON(event)">
+        </div>
+        <div style="font-size:0.78rem;color:var(--muted);line-height:1.9">
+          <p>✅ آخر حفظ: <span id="lastSaveTime">—</span></p>
+          <p>📱 يعمل على الموبايل والكمبيوتر بدون إنترنت</p>
+          <p>💾 البيانات محفوظة تلقائياً في المتصفح</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+
+  <div id="page-visa" class="page active">
+    <!-- شريط التنقل بين الشهور -->
+    <div id="monthNavBar" class="month-nav" style="display:none">
+      <button class="month-nav-arrow" onclick="navMonth(-1)" title="الشهر السابق">‹</button>
+      <div class="month-nav-scroll" id="monthNavScroll"></div>
+      <button class="month-nav-arrow" onclick="navMonth(1)" title="الشهر التالي">›</button>
+      <button class="month-nav-new" onclick="createNewMonth()" title="بدء شهر جديد">+ شهر</button>
+    </div>
+    <div id="summaryCardsWrap" style="margin-bottom:0">
+      <div id="summaryCardsToggle" onclick="toggleSummaryCards()" style="display:flex;align-items:center;justify-content:space-between;padding:8px 12px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);margin-bottom:8px;cursor:pointer;user-select:none;transition:background 0.15s" onmouseenter="this.style.background='rgba(0,0,0,0.02)'" onmouseleave="this.style.background='var(--surface)'">
+        <span style="font-size:0.8rem;font-weight:700;color:var(--text2)" id="summaryCardsToggleLabel">▲ إخفاء الملخص</span>
+        <span id="summaryCardsToggleIcon" style="font-size:0.75rem;color:var(--muted)">اضغط للطي</span>
+      </div>
+      <div id="summaryCards" class="summary-grid"></div>
+    </div>
+    <div class="section-card">
+      <div class="section-header" onclick="toggleSection(this)">
+        <div class="section-title"><span style="font-size:16px;display:inline-block;vertical-align:middle;line-height:1">💳</span> بطاقات الفيزا <span class="section-badge" id="visaCount">0 بطاقة</span></div>
+        <div class="chips-bar" style="display:flex;gap:7px;align-items:center" onclick="event.stopPropagation()">
+          <button id="visaFilterBtn" onclick="toggleVisaFilter()" style="padding:4px 11px;border-radius:20px;border:1px solid var(--border2);background:var(--surface);color:var(--text2);font-family:'Cairo',sans-serif;font-size:0.76rem;font-weight:600;cursor:pointer;transition:all 0.2s;white-space:nowrap">🔴 عليها فلوس</button>
+          <button id="visaTypeFilterBtn" onclick="cycleVisaTypeFilter()" style="padding:4px 11px;border-radius:20px;border:1px solid var(--border2);background:var(--surface);color:var(--text2);font-family:'Cairo',sans-serif;font-size:0.76rem;font-weight:600;cursor:pointer;transition:all 0.2s;white-space:nowrap">🗂 الكل</button>
+          <button id="visaCollapseAllBtn" onclick="toggleVisaCollapseAll()" style="padding:4px 11px;border-radius:20px;border:1px solid var(--border2);background:var(--surface);color:var(--text2);font-family:'Cairo',sans-serif;font-size:0.76rem;font-weight:600;cursor:pointer;transition:all 0.2s;white-space:nowrap">📇 طي الكل</button>
+          <select id="visaSortBtn" onchange="setVisaSort(this.value)" title="ترتيب حسب" style="padding:4px 11px;border-radius:20px;border:1px solid var(--border2);background:var(--surface);color:var(--text2);font-family:'Cairo',sans-serif;font-size:0.76rem;font-weight:600;cursor:pointer;transition:all 0.2s;white-space:nowrap;appearance:auto;max-width:190px"><option value="default">🗂 كما أضيفت (يدوي)</option><option value="newest">🆕 أحدث إضافة</option><option value="due">📅 الأقرب استحقاقًا</option><option value="pctDesc">🎁 أعلى نسبة نقاط %</option><option value="pctAsc">🎁 أقل نسبة نقاط %</option><option value="ptsDesc">🎁 أعلى قيمة نقاط</option><option value="ptsAsc">🎁 أقل قيمة نقاط</option><option value="debtDesc">💳 أكبر مديونية (المطلوب)</option><option value="debtAsc">💳 أقل مديونية (المطلوب)</option><option value="remDesc">⏳ أكبر متبقي للسداد</option><option value="limitDesc">📏 أعلى حد للكارت</option><option value="limitAsc">📏 أقل حد للكارت</option><option value="name">🔤 الاسم</option><option value="type">🔒 نوع البطاقة</option></select>
+          <button class="btn-add" onclick="addVisa()" data-i18n="common_add">+ إضافة</button>
+          <button onclick="resetAllVisa()" style="padding:6px 12px;background:#fdf0ec;border:1px solid #fecaca;color:#922b18;border-radius:8px;font-family:'Cairo',sans-serif;font-size:0.78rem;font-weight:700;cursor:pointer;white-space:nowrap">🔄 تصفير الكل</button>
+        </div>
+        <span class="collapse-icon open">▼</span>
+      </div>
+      <div class="section-body">
+        <div style="padding:10px 14px;border-bottom:1px solid var(--border);display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+          <input class="search-input" id="visaSearch" placeholder="🔍 بحث..." oninput="renderVisa()" style="flex:1;min-width:120px">
+          <span style="font-size:0.72rem;color:var(--muted)">اكتب في خانة المطلوب والمسدد مباشرة</span>
+        </div>
+        <!-- شريط تحديد البطاقات الدولية -->
+        <div id="visaSelectBar" style="display:none;padding:8px 14px;border-bottom:1px solid var(--border);background:var(--bg);display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+          <span style="font-size:0.73rem;font-weight:700;color:var(--text2)">💳 البطاقات المحددة:</span>
+          <div id="visaSelectedChips" style="display:flex;gap:5px;flex-wrap:wrap;flex:1"></div>
+          <div style="background:var(--surface);border:1.5px solid var(--danger);border-radius:10px;padding:5px 12px;text-align:center;min-width:100px">
+            <span style="font-size:0.6rem;color:var(--muted);font-weight:700;display:block">متبقي المحدد</span>
+            <span id="visaSelectedRemaining" style="font-size:1rem;font-weight:900;color:var(--danger)">0 ج.م</span>
+          </div>
+          <button onclick="clearVisaSelection()" style="padding:4px 10px;background:#fdf0ec;border:1px solid #fecaca;color:#922b18;border-radius:8px;font-family:'Cairo',sans-serif;font-size:0.72rem;font-weight:700;cursor:pointer">مسح</button>
+        </div>
+        <div class="cc-hidden-totals"><span id="vTotal-required">0</span><span id="vTotal-paid">0</span><span id="vTotal-remaining">0</span></div>
+        <div class="cards-grid cards-grid-compact" id="visaGrid"></div>
+      </div>
+    </div>
+    <div class="section-card">
+      <div class="section-header" onclick="toggleSection(this)">
+        <div class="section-title">📝 ملاحظات الفيزا</div>
+        <span class="collapse-icon">▼</span>
+      </div>
+      <div class="section-body hidden">
+        <textarea class="notes-area" id="visaNotes" placeholder="أي ملاحظات..." oninput="autoSave()"></textarea>
+      </div>
+    </div>
+  </div>
+
+  <!-- CERTS PAGE -->
+  <div id="page-certs" class="page">
+<!-- FUNDS (مدمجة داخل تبويب الشهادات) -->
+<div class="page-sticky-bar" id="fundsStickyBar">
+  <span class="psb-title"><span style="font-size:18px;display:inline-block;vertical-align:middle;line-height:1">📦</span> الصناديق</span>
+  <div class="psb-divider"></div>
+  <div class="psb-chip blue"><span class="psb-label">إجمالي المبالغ</span><span class="psb-val" id="psb-funds-amount">—</span></div>
+  <div class="psb-chip green"><span class="psb-label">العائد التراكمي</span><span class="psb-val" id="psb-funds-cumulative">—</span></div>
+</div>
+    <div class="section-card">
+      <div class="section-header" onclick="toggleSection(this)">
+        <div class="section-title" title="صناديق استثمارية — عائد يومي متراكم (فائدة مركّبة) يُضاف لمصادر الدخل تلقائيًا حتى تاريخ السحب"><span data-i18n="funds_title">📦 الصناديق الاستثمارية</span> <span class="section-badge" id="fundsCount">0 صندوق</span></div>
+        <div style="display:flex;gap:7px;align-items:center" onclick="event.stopPropagation()">
+          <button class="btn-add" onclick="addFund()" data-i18n="common_add">+ إضافة</button>
+        </div>
+        <span class="collapse-icon open">▼</span>
+      </div>
+      <div class="section-body">
+        <div class="cc-hidden-totals"><span id="fTotal-amount">0</span><span id="fTotal-cumulative">0</span></div>
+        <div class="cards-grid cards-grid-compact" id="fundsGrid"></div>
+      </div>
+    </div>
+
+<div class="section-card">
+      <div class="section-header" onclick="toggleSection(this)">
+        <div class="section-title" title="شهادات بنكية — عائد شهري ثابت أو متناقص حسب نوع الشهادة، بيُحسب تلقائيًا كل شهر"><span style="font-size:16px;display:inline-block;vertical-align:middle;line-height:1">🏦</span> الشهادات <span class="section-badge" id="certsCount">0 شهادة</span></div>
+        <div class="cert-filters" style="display:flex;gap:7px;align-items:center;flex-wrap:wrap" onclick="event.stopPropagation()">
+          <div style="display:flex;align-items:center;gap:5px">
+            <span style="font-size:0.66rem;color:var(--muted);font-weight:700;white-space:nowrap">النوع:</span>
+            <div class="cert-type-tabs" style="border:none;padding:0;margin:0;gap:5px">
+              <button class="cert-type-btn active" onclick="filterCerts('all',this);event.stopPropagation()">الكل</button>
+              <button class="cert-type-btn" onclick="filterCerts('fixed',this);event.stopPropagation()">🔒 ثابتة</button>
+              <button class="cert-type-btn" onclick="filterCerts('decreasing',this);event.stopPropagation()">📉 متناقصة</button>
+              <button class="cert-type-btn" onclick="filterCerts('variable',this);event.stopPropagation()">📊 متغيرة</button>
+            </div>
+          </div>
+          <span style="width:1px;height:18px;background:var(--border2);display:inline-block"></span>
+          <div style="display:flex;align-items:center;gap:5px">
+            <span style="font-size:0.66rem;color:var(--muted);font-weight:700;white-space:nowrap">ترتيب:</span>
+            <div class="cert-type-tabs" id="certsSortTabs" style="border:none;padding:0;margin:0;gap:5px">
+              <button class="cert-type-btn" data-mode="maturity" onclick="setCertSort('maturity',this);event.stopPropagation()">⏳ الأقرب انتهاءً</button>
+              <button class="cert-type-btn" data-mode="newest" onclick="setCertSort('newest',this);event.stopPropagation()">⚡ الأحدث أولاً</button>
+              <button class="cert-type-btn" data-mode="default" onclick="setCertSort('default',this);event.stopPropagation()">↕️ افتراضي</button>
+            </div>
+          </div>
+          <span style="width:1px;height:18px;background:var(--border2);display:inline-block"></span>
+          <button id="certsCollapseAllBtn" onclick="toggleCollapseAll('certs')" class="collapse-all-btn">📖 فرد الكل</button>
+          <button class="btn-add" onclick="addCert()" data-i18n="common_add">+ إضافة</button>
+        </div>
+        <span class="collapse-icon open">▼</span>
+      </div>
+      <div class="section-body">
+        <div style="padding:10px 14px;border-bottom:1px solid var(--border);display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+          <input class="search-input" id="certsSearch" placeholder="🔍 بحث..." oninput="renderCerts()" style="flex:1;min-width:120px">
+        </div>
+        <details class="explain-box">
+          <summary>💡 يعني إيه "العائد التراكمي"؟ (مثال بسيط)</summary>
+          <div class="explain-body">
+            <p><b>الفكرة:</b> العائد التراكمي معناه إن أرباح كل يوم <b>بتتضاف لأصل فلوسك</b>، فاليوم اللي بعده الربح بيتحسب على المبلغ <b>الأكبر</b> — يعني ربح على ربح.</p>
+            <p><b>مثال:</b> استثمرت <b>10,000 ج</b> في صندوق عائده اليومي <b>0.05%</b> (والمبلغ بيتجدد يوميًا زي ما التطبيق بيحسب):</p>
+            <table class="explain-table">
+              <tr><th>المدة</th><th>عائد بسيط<br><small>(على 10,000 ثابتة)</small></th><th>عائد تراكمي<br><small>(ربح على ربح)</small></th><th>الفرق</th></tr>
+              <tr><td>30 يوم</td><td>150.00 ج</td><td>151.09 ج</td><td class="ex-gain">+1.09</td></tr>
+              <tr><td>6 شهور</td><td>900.00 ج</td><td>941.50 ج</td><td class="ex-gain">+41.50</td></tr>
+              <tr><td>سنة</td><td>1,825.00 ج</td><td>2,001.59 ج</td><td class="ex-gain">+176.59</td></tr>
+            </table>
+            <p class="explain-note">📌 كل ما المدة طالت، الفرق بيكبر — عشان كده التراكمي بيفيد أكتر في الاستثمار طويل الأجل. الأرقام هنا للتوضيح بس، مش وعد بعائد.</p>
+          </div>
+        </details>
+        <div class="cc-hidden-totals"><span id="cTotal-amount">0</span><span id="cTotal-monthly">0</span></div>
+        <div class="cards-grid cards-grid-compact" id="certsGrid"></div>
+      </div>
+    </div>
+    <!-- فكرة ١٦: خط زمني استحقاق الشهادات -->
+    <div class="section-card">
+      <div class="section-header" onclick="toggleSection(this)">
+        <div class="section-title">⏳ خط زمني استحقاق الشهادات <span class="section-badge" id="certTimelineBadge"></span></div>
+        <span class="collapse-icon open">▼</span>
+      </div>
+      <div class="section-body">
+        <div class="cert-timeline" id="certTimelineContent">
+          <div class="empty">لا توجد شهادات بتاريخ انتهاء.</div>
+        </div>
+      </div>
+    </div>
+    <!-- قائمة الصناديق المنتهية -->
+    <div id="finishedFundsCard" class="section-card" style="display:none;margin-top:12px">
+      <div class="section-header" onclick="toggleSection(this)">
+        <div class="section-title" title="صناديق تم سحبها بالكامل — للمرجعية فقط، لا تُحسب ضمن الشهر الحالي">✅ صناديق منتهية <span class="section-badge" id="finishedFundsCount" style="background:var(--surface);color:var(--text2);border:1px solid var(--border)">0</span></div>
+        <span class="collapse-icon open">▼</span>
+      </div>
+      <div class="section-body">
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>الصندوق</th>
+                <th>المبلغ</th>
+                <th>تاريخ الإيداع</th>
+                <th>تاريخ السحب</th>
+                <th>العائد المحقق</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="finishedFundsBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- WALLETS PAGE -->
+  <div id="page-wallets" class="page">
+    <div class="section-card">
+      <div class="section-header" onclick="toggleSection(this)">
+        <div class="section-title"><span data-i18n="wallets_title">👛 المحافظ والحسابات</span> <span class="section-badge" id="walletsCount">0</span></div>
+        <div style="display:flex;gap:7px;align-items:center" onclick="event.stopPropagation()">
+          <button class="btn-add" onclick="addWallet()" data-i18n="common_add">+ إضافة</button>
+          <button onclick="resetAllWallets()" style="padding:6px 12px;background:#fdf0ec;border:1px solid #fecaca;color:#922b18;border-radius:8px;font-family:'Cairo',sans-serif;font-size:0.78rem;font-weight:700;cursor:pointer;white-space:nowrap">🔄 تصفير الكل</button>
+        </div>
+        <span class="collapse-icon open">▼</span>
+      </div>
+      <div class="section-body">
+        <div style="padding:10px 14px;border-bottom:1px solid var(--border);display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+          <input class="search-input" id="walletsSearch" placeholder="🔍 بحث..." oninput="renderWallets()" style="flex:1;min-width:120px">
+        </div>
+        <!-- شريط إجمالي المتبقي للمحافظ -->
+        <div id="walletsRemainingBar" style="display:none;padding:10px 14px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--bg)">
+          <span style="font-size:0.75rem;font-weight:700;color:var(--text2)" data-i18n="wallets_selected_label">المحافظ المحددة:</span>
+          <div id="walletsSelectedChips" style="display:flex;gap:5px;flex-wrap:wrap;flex:1"></div>
+          <div style="background:var(--surface);border:1.5px solid var(--accent);border-radius:10px;padding:6px 14px;display:flex;flex-direction:column;align-items:center;min-width:120px">
+            <span style="font-size:0.62rem;color:var(--muted);font-weight:700" data-i18n="wallets_total_remaining">إجمالي المتبقي</span>
+            <span id="walletsSelectedRemaining" style="font-size:1.1rem;font-weight:900;color:var(--accent)">0 ج.م</span>
+          </div>
+          <button onclick="clearWalletSelection()" style="padding:4px 10px;background:#fdf0ec;border:1px solid #fecaca;color:#922b18;border-radius:8px;font-family:'Cairo',sans-serif;font-size:0.72rem;font-weight:700;cursor:pointer" data-i18n="wallets_clear">مسح</button>
+        </div>
+        <div class="cards-grid" id="walletsGrid">
+          <div class="empty" data-i18n="wallets_empty">لا توجد محافظ.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- DEBTS PAGE -->
+  <div id="page-debts" class="page">
+<div class="page-sticky-bar" id="debtsStickyBar">
+  <span class="psb-title"><span style="font-size:18px;display:inline-block;vertical-align:middle;line-height:1">📄</span> المديونيات</span>
+  <div class="psb-divider"></div>
+  <div class="psb-chip red"><span class="psb-label">إجمالي القسط الشهري</span><span class="psb-val" id="psb-debts-monthly">—</span></div>
+  <div class="psb-chip amber"><span class="psb-label">إجمالي المتبقي</span><span class="psb-val" id="psb-debts-remaining">—</span></div>
+  <div class="psb-chip blue"><span class="psb-label">عدد الأقساط</span><span class="psb-val" id="psb-debts-count">—</span></div>
+</div>
+<div class="section-card" id="lentCard">
+  <h3 style="margin:0 0 10px">🤝 السلف <span id="lentTotal" style="float:left"></span></h3>
+  <div style="display:flex;gap:8px;flex-wrap:wrap">
+    <select id="lentDir" style="padding:10px;border:1px solid var(--border);border-radius:10px;background:var(--surface);color:inherit"><option value="ليا">سلّفت</option><option value="عليا">استلفت</option></select>
+    <input id="lentName" placeholder="الاسم" style="flex:2;min-width:120px;padding:10px;border:1px solid var(--border);border-radius:10px;background:var(--surface);color:inherit">
+    <input id="lentAmt" type="number" inputmode="decimal" placeholder="المبلغ" style="flex:1;min-width:90px;padding:10px;border:1px solid var(--border);border-radius:10px;background:var(--surface);color:inherit">
+    <button type="button" class="lent-add" onclick="addLent()" style="padding:10px 16px;border:0;border-radius:10px;background:var(--accent);color:#fff;font:inherit">+ إضافة</button>
+  </div>
+  <div id="lentList"></div>
+</div>
+<div class="section-card">
+      <div class="section-header" onclick="toggleSection(this)">
+        <div class="section-title">📋 المديونيات والأقساط <span class="section-badge" id="debtsCount">0</span></div>
+        <div class="chips-bar" style="display:flex;gap:7px;align-items:center" onclick="event.stopPropagation()">
+          <button id="debtUnpaidBtn" onclick="toggleDebtUnpaidFilter()" style="padding:4px 11px;border-radius:20px;border:1px solid var(--border2);background:var(--surface);color:var(--text2);font-family:'Cairo',sans-serif;font-size:0.76rem;font-weight:600;cursor:pointer;transition:all 0.2s;white-space:nowrap">🔴 لم يسدد</button>
+          <button id="debtsSortBtn" onclick="cycleSortMode('debts')" style="padding:4px 11px;border-radius:20px;border:1px solid var(--border2);background:var(--surface);color:var(--text2);font-family:'Cairo',sans-serif;font-size:0.76rem;font-weight:600;cursor:pointer;transition:all 0.2s;white-space:nowrap">🗂 كما أضيفت</button>
+          <button id="debtsCollapseAllBtn" onclick="toggleCollapseAll('debts')" class="collapse-all-btn">📖 فرد الكل</button>
+          <button class="btn-add" onclick="addDebt()" data-i18n="common_add">+ إضافة</button>
+        </div>
+        <span class="collapse-icon open">▼</span>
+      </div>
+      <div class="section-body">
+        <div style="padding:10px 14px;border-bottom:1px solid var(--border);display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+          <input class="search-input" id="debtsSearch" placeholder="🔍 بحث..." oninput="renderDebts()" style="flex:1;min-width:120px">
+        </div>
+        <!-- شريط تحديد المديونيات غير المسددة -->
+        <div id="debtSelectBar" style="display:none;padding:8px 14px;border-bottom:1px solid var(--border);background:var(--bg);display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+          <span style="font-size:0.73rem;font-weight:700;color:var(--text2)">📋 المديونيات المحددة:</span>
+          <div id="debtSelectedChips" style="display:flex;gap:5px;flex-wrap:wrap;flex:1"></div>
+          <div style="background:var(--surface);border:1.5px solid var(--danger);border-radius:10px;padding:5px 12px;text-align:center;min-width:100px">
+            <span style="font-size:0.6rem;color:var(--muted);font-weight:700;display:block">إجمالي المتبقي</span>
+            <span id="debtSelectedRemaining" style="font-size:1rem;font-weight:900;color:var(--danger)">0 ج.م</span>
+          </div>
+          <div style="display:flex;align-items:center;gap:5px;background:var(--surface);border:1.5px solid var(--border2);border-radius:10px;padding:5px 10px">
+            <span style="font-size:0.66rem;color:var(--muted);font-weight:700;white-space:nowrap">عدد الأقساط:</span>
+            <input type="number" lang="en" id="debtSelectInstCount" min="1" value="1" oninput="updateDebtSelectBar()" style="width:44px;border:none;background:transparent;font-family:'Cairo',sans-serif;font-weight:800;font-size:0.82rem;text-align:center;color:var(--text)">
+          </div>
+          <div style="background:var(--surface);border:1.5px solid var(--accent);border-radius:10px;padding:5px 12px;text-align:center;min-width:110px">
+            <span style="font-size:0.6rem;color:var(--muted);font-weight:700;display:block">قسط المحدد</span>
+            <span id="debtSelectedInstAmount" style="font-size:1rem;font-weight:900;color:var(--accent)">0 ج.م</span>
+          </div>
+          <button onclick="clearDebtSelection()" style="padding:4px 10px;background:#fdf0ec;border:1px solid #fecaca;color:#922b18;border-radius:8px;font-family:'Cairo',sans-serif;font-size:0.72rem;font-weight:700;cursor:pointer">مسح</button>
+        </div>
+        <div class="cc-hidden-totals"><span id="dTotal-monthly">0</span></div>
+        <div class="cards-grid cards-grid-compact" id="debtsGrid"></div>
+      </div>
+    </div>
+    <!-- قائمة المديونيات المنتهية -->
+    <div id="finishedDebtsCard" class="section-card" style="display:none;margin-top:12px">
+      <div class="section-header" onclick="toggleSection(this)">
+        <div class="section-title">✅ المديونيات المنتهية <span class="section-badge" id="finishedDebtsCount" style="background:var(--surface);color:var(--text2);border:1px solid var(--border)">0</span></div>
+        <span class="collapse-icon open">▼</span>
+      </div>
+      <div class="section-body">
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>البيان</th>
+                <th>القسط الشهري</th>
+                <th>إجمالي المديونية</th>
+                <th>عدد الدفعات</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="finishedDebtsBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- OFFERS PAGE -->
+  <div id="page-offers" class="page">
+<div class="page-sticky-bar" id="offersStickyBar">
+  <span class="psb-title"><span style="font-size:18px;display:inline-block;vertical-align:middle;line-height:1">🎁</span> العروض والنقاط</span>
+  <div class="psb-divider"></div>
+  <div class="psb-chip blue"><span class="psb-label">إجمالي الإنفاق</span><span class="psb-val" id="psb-offers-spend">—</span></div>
+  <div class="psb-chip amber"><span class="psb-label">كاش باك متوقع</span><span class="psb-val" id="psb-offers-expected">—</span></div>
+  <div class="psb-chip green"><span class="psb-label">محصّل فعلاً</span><span class="psb-val" id="psb-offers-received">—</span></div>
+</div>
+<!-- ملخص الكاش باك الكلي -->
+    <div id="cashbackSummary" style="display:none;margin-bottom:12px"></div>
+    <div class="section-card">
+      <div class="section-header" onclick="toggleSection(this)">
+        <div class="section-title">🎁 العروض البنكية <span class="section-badge" id="offersCount">0</span></div>
+        <div style="display:flex;gap:7px;align-items:center" onclick="event.stopPropagation()">
+          <button id="offersCollapseAllBtn" onclick="toggleCollapseAll('offers')" class="collapse-all-btn">📖 فرد الكل</button>
+          <button class="btn-add" onclick="addOffer()" data-i18n="common_add">+ إضافة</button>
+        </div>
+        <span class="collapse-icon open">▼</span>
+      </div>
+      <div class="section-body">
+        <div class="cc-hidden-totals"><span id="oTotal-spend">0</span><span id="oTotal-expected">0</span><span id="oTotal-received">0</span></div>
+        <div class="cards-grid cards-grid-compact" id="offersGrid"></div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- BUDGET PAGE (ميزانيتي) -->
+  <div id="page-budget" class="page">
+    <div class="bgt-app">
+      <!-- Backdrop for mobile sidebar -->
+      <div id="bgtSidebarBackdrop" onclick="bgtCloseSidebar()" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.45);z-index:9998;backdrop-filter:blur(1px)"></div>
+      <div class="bgt-sidebar" id="bgtSidebar">
+        <div class="bgt-sidebar-logo">
+          <div style="display:flex;align-items:center;justify-content:space-between">
+            <h1><span style="font-size:18px;display:inline-block;vertical-align:middle;line-height:1">💰</span> ميزانيتي</h1>
+            <button id="bgtSidebarCloseBtn" onclick="bgtCloseSidebar()" style="display:none;background:none;border:1px solid var(--border2);border-radius:8px;padding:4px 9px;font-size:1rem;cursor:pointer;color:var(--text2);line-height:1" title="إغلاق" aria-label="إغلاق القائمة">✕</button>
+          </div>
+          <p>مصروفات ودخل</p>
+          <div id="bgtSyncStatus" style="font-size:0.68rem;margin-top:4px;padding:3px 7px;border-radius:6px;display:inline-block;font-weight:700;background:#fdf5e6;color:#8b6020;border:1px solid #e8c87a">⏳ جاري التحميل...</div>
+        </div>
+        <div class="bgt-years-scroll" id="bgtYearsList"></div>
+        <button class="bgt-add-year-btn" onclick="bgtOpenModal('year')">+ سنة جديدة</button>
+      </div>
+      <div class="bgt-main">
+        <div class="bgt-topbar" style="flex-direction:column;align-items:stretch;gap:8px">
+          <button class="bgt-mob-menu-btn" id="bgtMobMenuBtn" onclick="bgtToggleSidebar()" aria-label="فتح قائمة السنوات والشهور" title="القائمة" style="display:none!important">☰</button>
+          <div class="bgt-topbar-title" id="bgtPageTitle" style="display:none">—</div>
+          <div id="bgtMonthStrip" class="bgt-mstrip"></div>
+
+        </div>
+        <div class="bgt-content">
+          <!-- Sub-tabs: الملخص / المعاملات / التقارير -->
+          <div class="bgt-subtabs" id="bgtSubtabs">
+            <button class="bgt-subtab" id="bgtSubtabTransactions" data-tab="transactions" onclick="bgtSwitchPage('transactions')">📋 المعاملات</button>
+            <button class="bgt-subtab active" id="bgtSubtabSummary" data-tab="summary" onclick="bgtSwitchPage('summary')">📊 الملخص</button>
+            <button class="bgt-subtab" id="bgtSubtabAnalytics" data-tab="analytics" onclick="bgtSwitchPage('analytics')">📈 التقارير</button>
+          </div>
+
+          <!-- تاب 1: الملخص -->
+          <div id="bgtPaneSummary">
+            <!-- toggle bar for kpis -->
+            <div style="display:flex;align-items:center;justify-content:space-between;padding:6px 10px;background:var(--surface);border:1px solid var(--border);border-radius:9px;margin-bottom:8px;cursor:pointer;user-select:none" onclick="bgtToggleKpis()">
+              <span id="bgtKpisToggleLbl" style="font-size:0.76rem;font-weight:700;color:var(--text2)">▲ إخفاء ملخص الشهر</span>
+              <span style="font-size:0.7rem;color:var(--muted)">اضغط للطي</span>
+            </div>
+            <div class="bgt-kpis" id="bgtKpis"></div>
+            <div id="bgtTopDayCard"></div>
+            <div class="bgt-card">
+              <div class="bgt-card-title">ملخص الشهر</div>
+              <div id="bgtSummary"></div>
+            </div>
+          </div>
+
+          <!-- تاب 2: المعاملات (كل الإدخال هنا) -->
+          <div id="bgtPaneTransactions" style="display:none">
+            <div id="bgtLockBanner" style="display:none" class="bgt-lock-banner">
+              <span>🔒 الشهر ده مغلق للحماية من التعديل عن طريق الخطأ</span>
+              <button onclick="bgtUnlockMonth()">🔓 فتح للتعديل</button>
+            </div>
+            <div id="bgtLockBtn" style="margin-bottom:8px;display:flex;justify-content:flex-end;gap:8px">
+              <button onclick="bgtManualLockMonth()" style="background:#fdf0ec;border:1px solid #fecaca;color:#922b18;font-family:'Cairo',sans-serif;font-size:0.75rem;font-weight:700;padding:5px 13px;border-radius:8px;cursor:pointer">🔒 قفل الشهر</button>
+            </div>
+            <div class="bgt-card">
+              <div class="bgt-stabs">
+                <button class="bgt-stab active" id="bgtStab1" onclick="bgtSwitchSection('exp')">📤 مصروفات</button>
+                <button class="bgt-stab" id="bgtStab2" onclick="bgtSwitchSection('inc')">📥 دخل</button>
+              </div>
+              <div id="bgtSecExp">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;gap:6px">
+                  <span style="font-size:0.8rem;font-weight:800;color:var(--text2)">المعاملات</span>
+                  <div style="display:flex;align-items:center;gap:4px">
+                    <button id="bgtCatEditToggle" class="bgt-cat-edit-toggle-btn" onclick="bgtToggleCatEdit('exp')" title="تعديل التصنيفات" style="display:inline-flex;align-items:center;justify-content:center;background:none;border:1px solid var(--border2);color:var(--text2);width:26px;height:26px;border-radius:50%;cursor:pointer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="width:12px;height:12px"><path d="M17 3a2.85 2.85 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/></svg></button>
+                  </div>
+                </div>
+                <div class="bgt-chips bgt-chips-scroll" id="bgtCatChips"></div>
+                <div class="bgt-add-row" id="bgtAddRowExp">
+                  <div style="position:relative;flex:2;min-width:140px">
+                    <input id="bgtIName" placeholder="اكتب المصروف — مثال: ماما 2000" type="text" style="width:100%">
+                    <div id="bgtACDropdown" style="display:none;position:absolute;top:calc(100% + 4px);right:0;left:0;background:var(--surface);border:1px solid var(--border);border-radius:10px;box-shadow:0 6px 20px rgba(0,0,0,0.14);z-index:2000;overflow:hidden"></div>
+                  </div>
+                  <input id="bgtIAmt" placeholder="المبلغ (اختياري)" type="number" lang="en" inputmode="decimal">
+                  <button class="bgt-add-btn" onclick="bgtAddItem()" data-i18n="common_add">+ إضافة</button>
+                </div>
+                <div class="bgt-smart-hint" id="bgtSmartHintExp" style="display:none"></div>
+                <div class="bgt-items" id="bgtItemsList"></div>
+                <div style="margin-top:14px;border-top:2px solid var(--border);padding-top:10px">
+                  <div style="font-size:0.78rem;font-weight:800;color:var(--text2);margin-bottom:6px;display:flex;align-items:center;gap:5px">📋 كل المصروفات (كل التصنيفات مجمّعة)</div>
+                  <div class="bgt-items" id="bgtAllItemsList"></div>
+                </div>
+              </div>
+              <div id="bgtSecInc" style="display:none">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;gap:6px">
+                  <span style="font-size:0.8rem;font-weight:800;color:var(--text2)">المعاملات</span>
+                  <button id="bgtIncCatEditToggle" class="bgt-cat-edit-toggle-btn" onclick="bgtToggleCatEdit('inc')" title="تعديل التصنيفات" style="display:inline-flex;align-items:center;justify-content:center;background:none;border:1px solid var(--border2);color:var(--text2);width:26px;height:26px;border-radius:50%;cursor:pointer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="width:12px;height:12px"><path d="M17 3a2.85 2.85 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/></svg></button>
+                </div>
+                <div class="bgt-chips bgt-chips-scroll" id="bgtIncChips"></div>
+                <div class="bgt-add-row" id="bgtAddRowInc">
+                  <div style="position:relative;flex:2;min-width:140px">
+                    <input id="bgtIncName" placeholder="اكتب الدخل — مثال: مرتب 20000" type="text" style="width:100%">
+                    <div id="bgtIncACDropdown" style="display:none;position:absolute;top:calc(100% + 4px);right:0;left:0;background:var(--surface);border:1px solid var(--border);border-radius:10px;box-shadow:0 6px 20px rgba(0,0,0,0.14);z-index:2000;overflow:hidden"></div>
+                  </div>
+                  <input id="bgtIncAmt" placeholder="المبلغ (اختياري)" type="number" lang="en" inputmode="decimal">
+                  <button class="bgt-add-btn-green" onclick="bgtAddInc()" data-i18n="common_add">+ إضافة</button>
+                </div>
+                <div class="bgt-smart-hint" id="bgtSmartHintInc" style="display:none"></div>
+                <div class="bgt-items" id="bgtIncList"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- تاب 3: التقارير -->
+          <div id="bgtPageAnalytics" style="display:none">
+            <div class="bgt-yfilt" id="bgtYearFilt"></div>
+            <div class="bgt-kpis" id="bgtAKpis"></div>
+            <div class="bgt-grid2">
+              <div class="bgt-card"><div class="bgt-card-title">🏆 أفضل وأسوأ شهر</div><div id="bgtBestWorst"></div></div>
+              <div class="bgt-card"><div class="bgt-card-title"><span style="font-size:14px;display:inline-block;vertical-align:middle;line-height:1">📋</span> صافي كل شهر</div><div id="bgtNetChart"></div></div>
+              <div class="bgt-card bgt-full"><div class="bgt-card-title"><span style="font-size:14px;display:inline-block;vertical-align:middle;line-height:1">📊</span> الدخل مقابل المصروفات</div><div id="bgtIncExpChart"></div></div>
+              <div class="bgt-card"><div class="bgt-card-title">🗂 توزيع المصروفات</div><div id="bgtCatChart"></div></div>
+              <div class="bgt-card"><div class="bgt-card-title"><span style="font-size:14px;display:inline-block;vertical-align:middle;line-height:1">💰</span> نسبة التوفير شهرياً</div><div id="bgtSaveChart"></div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <!-- BUDGET MODALS -->
+    <div class="bgt-overlay" id="bgtMYear"><div class="bgt-modal"><h3>إضافة سنة جديدة</h3><label>السنة</label><input id="bgtMYearInput" type="number" lang="en" placeholder="2027"><div class="bgt-modal-btns"><button class="bgt-btn-cancel" onclick="bgtCloseModals()">إلغاء</button><button class="bgt-btn-ok" onclick="bgtConfirmYear()">إضافة</button></div></div></div>
+    <div class="bgt-overlay" id="bgtMMonth"><div class="bgt-modal"><h3 id="bgtMMonthTitle">إضافة شهر</h3><label>اسم الشهر</label><input id="bgtMMonthInput" type="text" placeholder="مثال: أغسطس"><div class="bgt-modal-btns"><button class="bgt-btn-cancel" onclick="bgtCloseModals()">إلغاء</button><button class="bgt-btn-ok" onclick="bgtConfirmMonth()">إضافة</button></div></div></div>
+
+    <div class="bgt-overlay" id="bgtMRenameM"><div class="bgt-modal"><h3>تعديل اسم الشهر</h3><label>الاسم</label><input id="bgtMRenameMInput" type="text"><div class="bgt-modal-btns"><button class="bgt-btn-cancel" onclick="bgtCloseModals()">إلغاء</button><button class="bgt-btn-ok" onclick="bgtConfirmRenameM()">حفظ</button></div></div></div>
+    <div class="bgt-overlay" id="bgtMRenameY"><div class="bgt-modal"><h3>تعديل اسم السنة</h3><label>الاسم</label><input id="bgtMRenameYInput" type="text"><div class="bgt-modal-btns"><button class="bgt-btn-cancel" onclick="bgtCloseModals()">إلغاء</button><button class="bgt-btn-ok" onclick="bgtConfirmRenameY()">حفظ</button></div></div></div>
+  </div>
+
+  <!-- REMINDERS PAGE (مضافة في آخر الصفحات عمدًا — عشان ميتغيّرش ترتيب/index أي section-header قديم بيتخزن حالة الطي بتاعته حسب الترتيب) -->
+  <div id="page-reminders" class="page">
+    <div class="section-card">
+      <div class="section-header" onclick="toggleSection(this)">
+        <div class="section-title">🔔 تذكيراتي الخاصة <span class="rem-version-tag">(v2026-09-08-9)</span></div>
+        <span class="collapse-icon open">▼</span>
+      </div>
+      <div class="section-body">
+        <div style="padding:18px 16px;background:var(--bg);border-bottom:1px solid var(--border)">
+          <div id="pgReminderFormTitle" style="font-size:0.85rem;font-weight:800;color:var(--text2);margin-bottom:12px">➕ إضافة تذكير جديد</div>
+          <div style="display:flex;flex-direction:column;gap:12px;max-width:480px">
+            <input id="pgReminderText" class="cell-input" placeholder="مثال: اسحب من كارت الأهلي" style="width:100%;font-size:0.95rem;padding:12px">
+            <div class="rem-seg">
+              <label class="active">
+                <input type="radio" name="pgReminderType" value="daily" checked onchange="togglePgReminderTypeUI()"> يومي لمدة أيام
+              </label>
+              <label>
+                <input type="radio" name="pgReminderType" value="once" onchange="togglePgReminderTypeUI()"> في تاريخ محدد
+              </label>
+              <label>
+                <input type="radio" name="pgReminderType" value="recurring" onchange="togglePgReminderTypeUI()"> دوري (كل X يوم)
+              </label>
+              <label>
+                <input type="radio" name="pgReminderType" value="weekly" onchange="togglePgReminderTypeUI()"> أسبوعي (يوم محدد)
+              </label>
+              <label>
+                <input type="radio" name="pgReminderType" value="after" onchange="togglePgReminderTypeUI()"> بعد X يوم (مرة واحدة)
+              </label>
+              <label>
+                <input type="radio" name="pgReminderType" value="monthly" onchange="togglePgReminderTypeUI()"> شهري (كل X شهر)
+              </label>
+            </div>
+            <div id="pgReminderWeeklyFields" class="rem-cond-field" style="display:none">
+              <span>كل يوم:</span>
+              <select id="pgReminderWeekday" onchange="_updateReminderPreview()">
+                <option value="0">الأحد</option>
+                <option value="1">الاثنين</option>
+                <option value="2">الثلاثاء</option>
+                <option value="3">الأربعاء</option>
+                <option value="4" selected>الخميس</option>
+                <option value="5">الجمعة</option>
+                <option value="6">السبت</option>
+              </select>
+            </div>
+            <div id="pgReminderDailyFields" class="rem-cond-field">
+              <span>لمدة (أيام):</span>
+              <input id="pgReminderDays" type="number" lang="en" min="1" placeholder="15" oninput="_updateReminderPreview()" onchange="_updateReminderPreview()">
+            </div>
+            <div id="pgReminderOnceFields" class="rem-cond-field" style="display:none">
+              <span>التاريخ:</span>
+              <input id="pgReminderDate" type="date" oninput="_updateReminderPreview()" onchange="_updateReminderPreview()">
+            </div>
+            <div id="pgReminderRecurringFields" class="rem-cond-field" style="display:none">
+              <span>التكرار كل (يوم):</span>
+              <input id="pgReminderInterval" type="number" lang="en" min="1" placeholder="80" oninput="_updateReminderPreview()" onchange="_updateReminderPreview()">
+            </div>
+            <div id="pgReminderAfterFields" class="rem-cond-field" style="display:none;flex-wrap:wrap">
+              <span>بعد (يوم):</span>
+              <input id="pgReminderAfterDays" type="number" lang="en" min="1" placeholder="35" oninput="updatePgReminderAfterHint();_updateReminderPreview()">
+              <span id="pgReminderAfterHint" style="font-size:0.72rem;color:var(--muted);font-weight:700"></span>
+            </div>
+            <div id="pgReminderMonthlyFields" class="rem-cond-field" style="display:none;flex-wrap:wrap">
+              <span>كل (شهر):</span>
+              <input id="pgReminderMonthEvery" type="number" lang="en" min="1" placeholder="2" value="1" style="width:70px" oninput="_updateReminderPreview()" onchange="_updateReminderPreview()">
+              <span>في يوم:</span>
+              <input id="pgReminderMonthDay" type="number" lang="en" min="1" max="31" placeholder="1" value="1" style="width:70px" oninput="_updateReminderPreview()" onchange="_updateReminderPreview()">
+              <span style="font-size:0.72rem;color:var(--muted);font-weight:700">من الشهر (1 = أول الشهر)</span>
+            </div>
+            <div id="pgReminderRecurringHint" style="display:none;font-size:0.72rem;color:var(--muted);font-weight:600;background:rgba(37,99,235,0.07);border-radius:8px;padding:8px 10px;line-height:1.6">
+              💡 التذكير الدوري ميخلصش أبدًا — كل ما تدوس "✅ اتصلت"، العداد يبدأ من جديد تلقائيًا.
+            </div>
+            <div id="pgReminderPreview" class="rem-preview" style="display:none"></div>
+            <button id="pgReminderSubmitBtn" onclick="addCustomReminderFromPage()" class="rem-add-btn">+ إضافة التذكير</button>
+            <button id="pgReminderCancelEditBtn" onclick="cancelEditReminder()" class="rem-cancel-btn" style="display:none">✖ إلغاء التعديل</button>
+          </div>
+        </div>
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 16px 0">
+          <span style="font-size:0.78rem;color:var(--muted);font-weight:700">ترتيب حسب:</span>
+          <select id="pgReminderSort" onchange="_refreshRemindersUI()" style="font-size:0.78rem;font-weight:700;padding:7px 10px;border-radius:9px;border:1.5px solid var(--border2);background:var(--surface);color:var(--text2)">
+            <option value="due" selected>⏱️ الأقرب أولاً</option>
+            <option value="active">🔵 النشط أولاً</option>
+            <option value="newest">🆕 الأحدث</option>
+          </select>
+        </div>
+        <div style="padding:12px 16px 0"><input id="pgReminderSearch" class="cell-input" placeholder="🔍 ابحث في التذكيرات..." oninput="_remSearch=this.value;_refreshRemindersUI()" style="width:100%;font-size:0.85rem;padding:9px 12px"></div>
+        <div id="pgReminderFilters" class="rem-filters"></div>
+        <div id="pgReminderUndoBar" class="rem-undo-bar" style="display:none"></div>
+        <div id="pgRemindersList" style="padding:14px 16px"></div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- DEBT PAYMENT MODAL -->
+<div class="modal-overlay" id="debtModal">
+  <div class="modal-box">
+    <div class="modal-title">💳 سداد قسط المديونية</div>
+    <div class="modal-debt-name" id="debtModalName"></div>
+    <div class="modal-row">
+      <span class="modal-label">إجمالي المديونية الأصلية:</span>
+      <span class="modal-value" id="debtModalTotal"></span>
+    </div>
+    <div class="modal-row">
+      <span class="modal-label">المتبقي حالياً:</span>
+      <span class="modal-value red" id="debtModalRemaining"></span>
+    </div>
+    <div id="debtModalInstallments" style="display:none;font-size:0.8rem;font-weight:700;color:var(--accent3);margin-bottom:8px;padding:7px 12px;background:rgba(217,119,6,0.08);border-radius:8px"></div>
+
+    <!-- حالة القسط الشهري الحالي -->
+    <div id="debtCurrentMonthStatus" style="margin-bottom:12px;padding:10px 12px;border-radius:9px;font-size:0.82rem;font-weight:700;border:1.5px solid"></div>
+
+    <!-- خيار عدد الأقساط -->
+    <div style="margin-bottom:10px">
+      <div style="font-size:0.78rem;color:var(--text2);font-weight:700;margin-bottom:6px">عدد الأقساط للسداد:</div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap">
+        <button class="pay-btn active" id="installPayBtn1" onclick="setInstallCount(1)" style="font-size:0.8rem">قسط واحد</button>
+        <button class="pay-btn" id="installPayBtn2" onclick="setInstallCount(2)" style="font-size:0.8rem">قسطين</button>
+        <button class="pay-btn" id="installPayBtnCustom" onclick="setInstallCount(0)" style="font-size:0.8rem">مبلغ محدد</button>
+      </div>
+    </div>
+
+    <div style="font-size:0.8rem;color:var(--muted);margin-bottom:8px;font-weight:600">مبلغ السداد:</div>
+    <div class="modal-input-row">
+      <input class="cell-input" type="number" lang="en" id="debtPayInput" placeholder="0" oninput="calcDebtPay()">
+      <div style="padding:9px 12px;background:rgba(37,99,235,0.08);border-radius:9px;font-size:0.82rem;font-weight:700;color:var(--accent);white-space:nowrap">المتبقي: <span id="debtAfterPay">—</span></div>
+    </div>
+    <div style="font-size:0.75rem;color:var(--muted);margin-bottom:4px;font-weight:600">سجل المدفوعات:</div>
+    <div class="modal-history" id="debtPayHistory"></div>
+    <div class="modal-btns">
+      <button class="btn btn-green" onclick="confirmDebtPay()">✅ تأكيد السداد</button>
+      <button class="btn btn-danger" onclick="resetDebt()">🔄 إعادة تعيين</button>
+      <button class="btn btn-primary" onclick="closeDebtModal()">إغلاق</button>
+    </div>
+  </div>
+</div>
+
+<!-- TUTORIAL MODAL -->
+<div class="modal-overlay" id="tutorialModal" onclick="if(event.target===this)closeTutorialModal()">
+  <div class="modal-box" style="max-width:520px;max-height:82vh;overflow-y:auto;text-align:right">
+    <div class="modal-title" data-i18n="tut_title">❓ دليل استخدام التطبيق</div>
+    <div id="tutorialBody" style="font-size:0.86rem;line-height:1.9;color:var(--text)">
+
+      <div class="tut-sec">
+        <div class="tut-h" data-i18n="tut_budget_h">💻 ميزانيتي</div>
+        <div class="tut-img-ph" id="tutImg-budget"><img src="tutorial-images/budget.png" alt="budget" loading="lazy"></div>
+        <div class="tut-p" data-i18n="tut_budget_p">تقسيم شهري بين دخل ومصروفات حسب تصنيفات (بيت، عربية، شخصية...). اضغط "دخل" أو "مصروفات" لإضافة عملية، واختار التصنيف. تقدر تعمل "تصنيف جديد" أو تدخل "تعديل التصنيفات" عشان تحذف/تسمي/ترتب التصنيفات بالسحب أو بالأسهم.</div>
+      </div>
+
+      <div class="tut-sec">
+        <div class="tut-h" data-i18n="tut_visa_h">💳 الفيزا</div>
+        <div class="tut-img-ph" id="tutImg-visa"><img src="tutorial-images/visa.png" alt="visa" loading="lazy"></div>
+        <div class="tut-p" data-i18n="tut_visa_p">متابعة كروت الفيزا: المبلغ المطلوب سداده والمسدد فعليًا والمتبقي. زرار "🔴 عليها فلوس" بيفلتر الكروت اللي لسه مديون بيها بس. زرار "⇅" بيرتب الكروت (افتراضي / الأحدث / الأقرب استحقاقًا).</div>
+      </div>
+
+      <div class="tut-sec">
+        <div class="tut-h" data-i18n="tut_certs_h">🏦 شهادات وصناديق</div>
+        <div class="tut-img-ph" id="tutImg-certs"><img src="tutorial-images/certs.png" alt="certs" loading="lazy"></div>
+        <div class="tut-p" data-i18n="tut_certs_p">الشهادات البنكية (ثابتة / متناقصة / متغيرة) بيتحسب عائدها الشهري تلقائيًا. الصناديق الاستثمارية بيتحسب عائدها بمعدل يومي مركّب، وممكن تسحب منها وتسجل السحب في الشهر المناسب.</div>
+      </div>
+
+      <div class="tut-sec">
+        <div class="tut-h" data-i18n="tut_wallets_h">👛 المحافظ</div>
+        <div class="tut-img-ph" id="tutImg-wallets"><img src="tutorial-images/wallets.png" alt="wallets" loading="lazy"></div>
+        <div class="tut-p" data-i18n="tut_wallets_p">أماكن تجميع الفلوس (كاش، حساب بنكي...) بعيدًا عن الفيزا والشهادات، عشان تعرف فلوسك موزّعة فين بالظبط.</div>
+      </div>
+
+      <div class="tut-sec">
+        <div class="tut-h" data-i18n="tut_debts_h">📋 المديونيات</div>
+        <div class="tut-img-ph" id="tutImg-debts"><img src="tutorial-images/debts.png" alt="debts" loading="lazy"></div>
+        <div class="tut-p" data-i18n="tut_debts_p">قروض وأقساط بره الفيزا. كل مديونية ليها قسط شهري ويوم استحقاق. اضغط "سداد جزئي" لتسجيل دفعة، وزرار "🔴 لم يسدد" بيفلتر اللي لسه ما دفعش قسط الشهر الحالي.</div>
+      </div>
+
+      <div class="tut-sec">
+        <div class="tut-h" data-i18n="tut_offers_h">♡ العروض</div>
+        <div class="tut-img-ph" id="tutImg-offers"><img src="tutorial-images/offers.png" alt="offers" loading="lazy"></div>
+        <div class="tut-p" data-i18n="tut_offers_p">حفظ عروض أو أفكار شراء عايز ترجعلها بعدين، من غير ما تدخلها في الميزانية لحد ما تقرر.</div>
+      </div>
+
+      <div class="tut-sec">
+        <div class="tut-h" data-i18n="tut_reports_h">📈 التقارير</div>
+        <div class="tut-img-ph" id="tutImg-reports"><img src="tutorial-images/reports.png" alt="reports" loading="lazy"></div>
+        <div class="tut-p" data-i18n="tut_reports_p">ملخصات وجداول لكل حاجة (فيزا، شهادات، مديونيات) على شكل جدول قابل للتصدير، عشان تشوف الصورة الكاملة بسرعة.</div>
+      </div>
+
+      <div class="tut-sec">
+        <div class="tut-h" data-i18n="tut_export_h">⬇ التصدير</div>
+        <div class="tut-p" data-i18n="tut_export_p">زرار السهم لتحت في الهيدر بيصدّرلك ملف Excel/PDF لبياناتك.</div>
+      </div>
+
+      <div class="tut-sec">
+        <div class="tut-h" data-i18n="tut_tips_h">نصائح عامة</div>
+        <div class="tut-p" data-i18n="tut_tips_p">🎨 زرار الفرشاة بيغيّر شكل الألوان. 🔔 زرار الجرس بيوريك المواعيد المستحقة القريبة. اضغط ضغطة مطوّلة على أي تاب فوق أو تصنيف عشان تسحبه وتغيّر ترتيبه.</div>
+      </div>
+
+    </div>
+    <div class="modal-btns">
+      <button class="btn btn-primary" data-i18n="tut_close" onclick="closeTutorialModal()">فهمت، إغلاق</button>
+    </div>
+  </div>
+</div>
+
+
+<!-- EXPORT REMINDER MODAL (شهر اتقفل) -->
+<div class="modal-overlay" id="exportReminderModal">
+
+  <div class="modal-box" style="max-width:340px;text-align:center">
+    <div style="font-size:2rem;margin-bottom:6px">🔒📦</div>
+    <div class="modal-title" style="margin-bottom:6px" id="expReminderTitle">اتقفل الشهر</div>
+    <div style="font-size:0.85rem;color:var(--muted);margin-bottom:16px">تحب تصدّر بيانات الشهر ده Excel أو PDF عشان تحتفظ بنسخة قبل ما تروح؟</div>
+    <div class="modal-btns">
+      <button class="btn btn-green" onclick="_expReminderAction('excel')">📊 Excel</button>
+      <button class="btn btn-danger" onclick="_expReminderAction('pdf')">📄 PDF</button>
+    </div>
+    <div class="modal-btns">
+      <button class="btn btn-primary" onclick="closeExportReminder()">لاحقًا</button>
+    </div>
+  </div>
+</div>
+
+<!-- VISA IMAGE MODAL -->
+<div class="img-modal-overlay" id="imgModal">
+  <div class="img-modal-box">
+    <div class="img-modal-title" id="imgModalTitle">📷 صور البطاقة</div>
+    <div class="img-grid">
+      <div>
+        <div style="font-size:0.75rem;color:var(--muted);margin-bottom:5px;font-weight:700">وجه البطاقة</div>
+        <div class="img-slot" id="imgSlotFront" onclick="triggerImgUpload('front')">
+          <div class="img-slot-icon"><span style="font-size:40px;display:inline-block;vertical-align:middle;line-height:1">🖼️</span></div>
+          <div class="img-slot-label">اضغط لرفع صورة الوجه</div>
+        </div>
+      </div>
+      <div>
+        <div style="font-size:0.75rem;color:var(--muted);margin-bottom:5px;font-weight:700">ظهر البطاقة</div>
+        <div class="img-slot" id="imgSlotBack" onclick="triggerImgUpload('back')">
+          <div class="img-slot-icon"><span style="font-size:40px;display:inline-block;vertical-align:middle;line-height:1">🖼️</span></div>
+          <div class="img-slot-label">اضغط لرفع صورة الظهر</div>
+        </div>
+      </div>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <button class="btn btn-danger" onclick="clearVisaImgs()" style="font-size:0.8rem">🗑 حذف الصور</button>
+      <button class="btn btn-primary" onclick="closeImgModal()" style="flex:1;font-size:0.8rem">إغلاق</button>
+    </div>
+    <input type="file" id="imgUploadInput" accept="image/*" style="display:none" onchange="handleImgUpload(event)">
+  </div>
+</div>
+
+<!-- IMAGE ZOOM MODAL -->
+<div class="img-zoom-overlay" id="imgZoomOverlay" onclick="closeImgZoom()">
+  <div class="img-zoom-inner" onclick="event.stopPropagation()">
+    <button class="img-zoom-close" onclick="closeImgZoom()">✕</button>
+    <img id="imgZoomImg" src="" alt="صورة البطاقة">
+    <div class="ocr-result-bar" id="ocrResultBar" style="display:none">
+      <span>🔍 الأرقام المستخرجة:</span>
+      <span id="ocrNumbers" style="font-weight:800;letter-spacing:2px;font-family:monospace"></span>
+      <button class="ocr-copy-btn" onclick="copyOcrNumbers()">📋 نسخ</button>
+      <button class="ocr-copy-btn" style="background:var(--accent2)" onclick="saveOcrToCard()">💾 حفظ اسم البطاقة</button>
+    </div>
+    <div id="ocrLoading" style="display:none;text-align:center;padding:8px;font-size:0.82rem;color:var(--accent)">⏳ جاري استخراج الأرقام من الصورة...</div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script defer src="app-main.js?v=27b0043a"></script>
+
+<script defer src="theme-ui.js?v=50d08415"></script>
+

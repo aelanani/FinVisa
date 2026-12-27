@@ -6,7 +6,7 @@
     '☁️ متزامن': '☁️ Synced', '⏳ داخل بالحساب لكن لسه مستلمش البيانات من السحابة': '⏳ Signed in but cloud data has not arrived yet',
     '💾 وضع محلي — البيانات على الجهاز ده بس ومش بتتزامن': '💾 Local mode — data stays on this device and is not synced',
     '⚠️ Firebase مردّش لسه — ممكن يكون محجوب أو النت ضعيف': '⚠️ Firebase has not responded yet — it may be blocked or the connection is weak',
-    '📴 مفيش إنترنت': '📴 No internet', 'آخر مزامنة': 'Last sync', 'آخر خطأ دخول': 'Last sign-in error',
+    '📴 مفيش إنترنت': '📴 No internet', '⏳ فيه تعديلات لسه متحفظتش على السحابة': '⏳ Some changes are not saved to the cloud yet', 'آخر مزامنة': 'Last sync', 'آخر خطأ دخول': 'Last sign-in error',
     'تسجيل الدخول بـ Google': 'Sign in with Google', 'تسجيل الخروج': 'Sign out', '🔃 تحديث التطبيق وتفريغ الكاش': '🔃 Refresh app & clear cache',
     'تحديث التطبيق بيمسح كاش المتصفح بس — بياناتك ما بتتمسحش.': 'Refreshing only clears the browser cache — your data is not deleted.',
     'لو بتفتح من Brave: عطّل الـ Shields للموقع ده، وجرّب تسجيل الدخول تاني.': 'On Brave: turn Shields off for this site, then try signing in again.',
@@ -24,6 +24,10 @@
     return en ? Math.round(sec / 3600) + ' h ago' : 'منذ ' + Math.round(sec / 3600) + ' ساعة';
   }
   function status() {
+    if (localStorage.getItem('localOnlyMode') !== '1') {
+      if (localStorage.getItem('vaultDirty_invest') || localStorage.getItem('vaultDirty_bgt')) return '⏳ فيه تعديلات لسه متحفظتش على السحابة';
+      if (navigator.onLine === false) return '📴 مفيش إنترنت';
+    }
     if (window._fbUser && window._lastSyncAt) return '☁️ متزامن';
     if (window._fbUser) return '⏳ داخل بالحساب لكن لسه مستلمش البيانات من السحابة';
     if (localStorage.getItem('localOnlyMode') === '1') return '💾 وضع محلي — البيانات على الجهاز ده بس ومش بتتزامن';
@@ -62,8 +66,10 @@
     try { if (typeof showGoogleAuthScreen === 'function') showGoogleAuthScreen(); } catch (e) {}
   };
   window.syncSheetRefresh = async function () {
-    try { var regs = await navigator.serviceWorker.getRegistrations(); await Promise.all(regs.map(function (r) { return r.unregister(); })); } catch (e) {}
-    try { var ks = await caches.keys(); await Promise.all(ks.map(function (k) { return caches.delete(k); })); } catch (e) {}
+    // من غير نت مسح الكاش بيخلي التطبيق ما يفتحش
+    if (navigator.onLine === false) { toast('📴 مفيش إنترنت'); return; }
+    try { var regs = await navigator.serviceWorker.getRegistrations(); await Promise.all(regs.filter(function (r) { return r.scope === new URL('./', location.href).href; }).map(function (r) { return r.unregister(); })); } catch (e) {}
+    try { var ks = await caches.keys(); await Promise.all(ks.filter(function (k) { return k.indexOf('vault-') === 0; }).map(function (k) { return caches.delete(k); })); } catch (e) {}
     location.reload();
   };
   var dot = $('syncDot');

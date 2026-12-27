@@ -2,6 +2,7 @@
 <html lang="ar" dir="rtl" data-theme="light">
 <head>
 <style>html{background:#1F2429}</style>
+<script src="release.js?v=498b26d6"></script>
 <script>
 // نطبّق الثيم المحفوظ فورًا (قبل ما أي CSS يترسم) عشان شاشة التحميل والصفحة كلها
 // تظهر بألوان الثيم الصح من أول لحظة، بدل ما تومض بالثيم الافتراضي (light) لحظة
@@ -65,8 +66,8 @@ try {
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/12.13.0/firebase-database.js">
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/12.13.0/firebase-auth.js">
 <link rel="manifest" href="manifest.json">
-<link rel="stylesheet" href="style.css?v=44e990a1">
-<link rel="stylesheet" href="polish.css?v=65f63cb5">
+<link rel="stylesheet" href="style.css?v=d7234cb8">
+<link rel="stylesheet" href="polish.css?v=1448f4d6">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs><linearGradient id="mzTile" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--lg-t1)"/><stop offset="1" style="stop-color:var(--lg-t2)"/></linearGradient><linearGradient id="mzMetal" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--lg-b2)"/><stop offset="1" style="stop-color:var(--lg-b3)"/></linearGradient><radialGradient id="mzGlow"><stop offset="0" style="stop-color:var(--lg-glow)"/><stop offset="1" style="stop-color:var(--lg-glow);stop-opacity:0"/></radialGradient></defs></svg>
@@ -1923,9 +1924,9 @@ document.addEventListener('DOMContentLoaded', () => applyLanguage(APP_LANG));
 
 <div class="toast" id="toast"></div>
 
-<script defer src="app-main.js?v=27b0043a"></script>
+<script defer src="app-main.js?v=c50fc15c"></script>
 
-<script defer src="theme-ui.js?v=50d08415"></script>
+<script defer src="theme-ui.js?v=5d904c6f"></script>
 
 <!-- ══ EXPORT MODAL ══ -->
 <div id="exportModal" style="position:fixed;inset:0;z-index:8000;background:rgba(0,0,0,0.55);align-items:flex-end;justify-content:center" onclick="if(event.target===this)closeExportModal()">
@@ -2015,18 +2016,20 @@ window.addEventListener('load', function () {
 <script>
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", function () {
-    navigator.serviceWorker.register("./sw.js").catch(function (e) { console.warn("SW registration failed", e); });
+    navigator.serviceWorker.register("./sw.js", { updateViaCache: "none" }).then(function (r) {
+      document.addEventListener("visibilitychange", function () { if (!document.hidden) r.update().catch(function () {}); });
+    }).catch(function (e) { console.warn("SW registration failed", e); });
   });
 }
 </script>
-<script defer src="ux-layer.js?v=0470a18f" id="ux-layer"></script>
+<script defer src="ux-layer.js?v=87e0a24c" id="ux-layer"></script>
 <script defer src="quick-add.js?v=0be43254" id="quick-add"></script>
 <script defer src="certs-debts-extras.js?v=4937d7b8"></script>
 
 
-<script defer src="i18n-extra.js?v=ff7a2fcd"></script>
+<script defer src="i18n-extra.js?v=b0af5b04"></script>
 
-<script defer src="sync-status.js?v=cd98008a"></script>
+<script defer src="sync-status.js?v=c4ef0b0d"></script>
 
 <script defer src="ui-text.js?v=78d88449"></script>
 <script defer src="polish.js?v=fb4d5751"></script>

@@ -246,8 +246,6 @@ html { scroll-behavior: smooth; }
 ::-webkit-scrollbar-thumb:hover { background: color-mix(in srgb, var(--text) 30%, transparent); background-clip: content-box; border: 2px solid transparent; }
 ::selection { background: color-mix(in srgb, var(--accent) 35%, transparent); }
 
-
-
 /* شريط الملخص العلوي: ٣ أعمدة متساوية دايمًا، وأصغر شوية على الموبايل */
 #summaryCards > div[style*="repeat(3"] { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
 @media (max-width: 520px) {
@@ -286,27 +284,17 @@ button:hover > .pl-ic[data-n="card"], button:hover > .pl-ic[data-n="plus"] { tra
 @keyframes plLogoIn { from{opacity:0;transform:scale(.55) rotate(-14deg)} to{opacity:1;transform:none} }
 @keyframes plBoxIn  { from{opacity:0;transform:translateY(18px) scale(.97)} to{opacity:1;transform:none} }
 @keyframes plTextIn { from{opacity:0;transform:translateY(10px);letter-spacing:.12em} to{opacity:1;transform:none;letter-spacing:-.02em} }
-#splashScreen { background: radial-gradient(120% 90% at 50% 40%, color-mix(in srgb, var(--accent) 10%, var(--bg)) 0%, var(--bg) 60%); overflow: hidden; transition: opacity .6s var(--pl-ease), transform .6s var(--pl-ease), filter .6s var(--pl-ease); }
-#splashScreen.hiding { opacity: 0; transform: scale(1.08); filter: blur(6px); }
+#splashScreen { background: radial-gradient(120% 90% at 50% 40%, color-mix(in srgb, var(--accent) 10%, var(--bg)) 0%, var(--bg) 60%);   }
+
 #splashScreen::before {
-  content: ""; position: absolute; left: 50%; top: 42%; width: 340px; height: 340px; border-radius: 50%; pointer-events: none;
+      width: 340px; height: 340px;  
   background: radial-gradient(circle, color-mix(in srgb, var(--accent) 38%, transparent) 0%, transparent 68%);
-  animation: plAura 3.2s ease-in-out infinite;
+
 }
-#splashScreen .splash-icon { position: relative; z-index: 1; width: 108px; height: 108px; animation: plLogoIn .8s var(--pl-spring) both, plFloat 3.6s ease-in-out .8s infinite !important; }
-#splashScreen .splash-icon::after {
-  content: ""; position: absolute; inset: -26px; border-radius: 50%; pointer-events: none;
-  background: conic-gradient(from 0deg, transparent 0 62%, var(--accent) 100%);
-  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2px));
-          mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2px));
-  animation: plSpin 1.5s linear infinite;
-}
-#splashScreen .splash-icon svg { width: 100% !important; height: 100% !important; }
-#splashScreen .splash-title { position: relative; z-index: 1; font-size: 1.9rem; animation: plTextIn .7s var(--pl-ease) .25s both; }
-#splashScreen .splash-subtitle { position: relative; z-index: 1; animation: plTextIn .7s var(--pl-ease) .45s both; }
-#splashScreen .splash-dots { position: relative; z-index: 1; width: 132px; height: 4px; border-radius: 99px; overflow: hidden; margin-top: 14px; background: color-mix(in srgb, var(--text) 10%, transparent); animation: plTextIn .6s var(--pl-ease) .6s both; }
-#splashScreen .splash-dot { display: none; }
-#splashScreen .splash-dots::after { content: ""; position: absolute; inset: 0 auto 0 0; width: 40%; border-radius: inherit; background: linear-gradient(90deg, transparent, var(--accent), var(--accent2), transparent); animation: plLoad 1.3s var(--pl-ease) infinite; }
+
+#splashScreen .splash-title { position: relative; z-index: 1;   }
+#splashScreen .splash-subtitle { position: relative; z-index: 1;  }
+#splashScreen .splash-dots {  z-index: 1;      background: color-mix(in srgb, var(--text) 10%, transparent);  }
 
 /* شاشة الدخول (باسورد / Google) — دخول ناعم + لوجو عايم + تطابق مع الثيم الداكن */
 #authOverlay, #googleAuthOverlay { animation: plTextIn .5s var(--pl-ease) both; letter-spacing: normal; }
@@ -370,10 +358,9 @@ button:hover > .pl-ic[data-n="card"], button:hover > .pl-ic[data-n="plus"] { tra
 
 /* التبويبات متشافة بس مقفولة لحد ما البيانات توصل */
 
-
 #splashScreen {
   position: fixed; inset: 0;
-  z-index: 9999;                              /* شاشة كاملة لوحدها فوق كل حاجة */               /* تحت الهيدر (200) والتبويبات (100) */
+                                /* شاشة كاملة لوحدها فوق كل حاجة */               /* تحت الهيدر (200) والتبويبات (100) */
   display: block; gap: 0; overflow: hidden;
   background: radial-gradient(90% 75% at 50% 46%, color-mix(in srgb, var(--accent) 9%, var(--bg)) 0%, var(--bg) 72%);
   transition: opacity .7s var(--pl-ease), transform .7s var(--pl-ease);
@@ -386,13 +373,13 @@ button:hover > .pl-ic[data-n="card"], button:hover > .pl-ic[data-n="plus"] { tra
   content: ""; position: absolute; left: 50%; top: 50%; width: min(420px, 90vw); height: min(420px, 90vw);
   border-radius: 50%; pointer-events: none; transform: translate(-50%,-50%);
   background: radial-gradient(circle, color-mix(in srgb, var(--accent) 34%, transparent) 0%, transparent 66%);
-  animation: spAura 3.4s ease-in-out infinite;
+
 }
 
 /* اللوجو في نص المنطقة بالظبط */
 #splashScreen .splash-icon {
   position: absolute; left: 50%; top: 50%; width: 124px; height: 124px; margin: -62px 0 0 -62px; z-index: 1;
-  animation: spLogoIn .9s var(--pl-spring) both, spFloat 4s ease-in-out .9s infinite !important;
+
 }
 #splashScreen .splash-icon svg { width: 100% !important; height: 100% !important; animation: none !important; }
 #splashScreen .splash-icon::after {            /* حلقة دوّارة بتتبع التقدم */
@@ -400,12 +387,12 @@ button:hover > .pl-ic[data-n="card"], button:hover > .pl-ic[data-n="plus"] { tra
   background: conic-gradient(from 0deg, transparent 0 58%, var(--accent) 100%);
   -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2px));
           mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2px));
-  animation: spSpin 1.7s linear infinite;
+
 }
 #splashScreen .splash-icon::before {           /* حلقة تانية متقطّعة بتلف عكسها */
   content: ""; position: absolute; inset: -38px; border-radius: 50%; pointer-events: none;
   border: 1.5px dashed color-mix(in srgb, var(--accent2) 55%, transparent);
-  animation: spSpinR 14s linear infinite;
+
 }
 
 /* النصوص تحت اللوجو (اللوجو هو نص الشاشة، النصوص تنزل منه) */
@@ -423,27 +410,26 @@ button:hover > .pl-ic[data-n="card"], button:hover > .pl-ic[data-n="plus"] { tra
 #splashScreen .splash-dots::after {
   content: ""; position: absolute; inset: 0 auto 0 0; width: 40%; border-radius: inherit;
   background: linear-gradient(90deg, transparent, var(--accent), var(--accent2), transparent);
-  animation: plLoad 1.3s var(--pl-ease) infinite;
+
 }
 
 /* شيبس حالة المزامنة */
 #splashScreen .splash-steps { display: flex; gap: 8px; margin-top: 10px; animation: spRise .6s var(--pl-ease) .75s both; }
 .sp-step {
   display: inline-flex; align-items: center; gap: 7px; padding: 5px 12px; border-radius: 99px;
-  font: 700 .72rem 'Cairo', sans-serif; color: var(--muted);
+  font: 700 .72rem "Cairo", sans-serif; color: var(--muted);
   background: color-mix(in srgb, var(--surface) 80%, transparent); border: 1px solid var(--border);
   transition: color .4s, border-color .4s, background .4s;
 }
-.sp-step i { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); opacity: .5; animation: spPulse 1.2s ease-in-out infinite; transition: background .4s; }
+.sp-step i { width: 8px; height: 8px; border-radius: 50%; background: var(--muted);   transition: background .4s; }
 .sp-step.ok { color: var(--text); border-color: color-mix(in srgb, var(--accent2) 55%, var(--border)); background: color-mix(in srgb, var(--accent2) 12%, var(--surface)); }
-.sp-step.ok i { background: var(--accent2); opacity: 1; animation: none; box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent2) 25%, transparent); }
+.sp-step.ok i { background: var(--accent2);  animation: none; box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent2) 25%, transparent); }
 
 @media (max-height: 520px) {
   #splashScreen .splash-icon { width: 92px; height: 92px; margin: -46px 0 0 -46px; }
   #splashScreen .splash-meta { top: calc(50% + 64px); }
   #splashScreen .splash-title { font-size: 1.5rem; }
 }
-
 
 /* ══════════════════════════════════════════════════════════════
    قائمة جانبية قابلة للإخفاء على الديسكتوب (زي Claude) — زر ☰ في الهيدر + Ctrl+B
@@ -460,10 +446,10 @@ button:hover > .pl-ic[data-n="card"], button:hover > .pl-ic[data-n="plus"] { tra
   :root .nav-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   :root .nav-toggle svg { width: 20px; height: 20px; }
 
-  :root .tabs { transition: transform .32s var(--pl-ease), opacity .25s ease, visibility 0s linear 0s; }
+:root .tabs { transition: transform .32s var(--pl-ease), opacity .25s ease, visibility 0s linear 0s; }
   :root .content { transition: margin .32s var(--pl-ease); }
 
-  body.nav-collapsed .tabs { transform: translateX(100%); opacity: 0; visibility: hidden; pointer-events: none; transition: transform .32s var(--pl-ease), opacity .25s ease, visibility 0s linear .32s; }
+body.nav-collapsed .tabs { transform: translateX(100%); opacity: 0; visibility: hidden; pointer-events: none; transition: transform .32s var(--pl-ease), opacity .25s ease, visibility 0s linear .32s; }
   html[dir="ltr"] body.nav-collapsed .tabs { transform: translateX(-100%); }
   body.nav-collapsed .content { margin-inline-start: 0; }
 }
@@ -476,8 +462,8 @@ html.auth-pass #authOverlay { display: none !important; }
 /* ══ تهدئة الحركة — بدون وميض ولا نبض سريع، كله بطيء وناعم ══ */
 @keyframes spFloat  { 0%,100% { transform: translate3d(0,0,0); } 50% { transform: translate3d(0,-5px,0); } }
 @keyframes spAura   { 0%,100% { opacity: .85; transform: translate(-50%,-50%) scale(1); } 50% { opacity: 1; transform: translate(-50%,-50%) scale(1.05); } }
-#splashScreen::before { animation: spAura 7s ease-in-out infinite; }
-#splashScreen .splash-icon { animation: spLogoIn .9s var(--pl-spring) both, spFloat 7s ease-in-out .9s infinite !important; backface-visibility: hidden; }
+
+#splashScreen .splash-icon {  backface-visibility: hidden; }
 #splashScreen .splash-icon::after { animation-duration: 3.6s; animation-timing-function: linear; opacity: .8; }
 #splashScreen .splash-icon::before { animation-duration: 60s; opacity: .6; }
 #splashScreen .splash-dots::after { animation-duration: 2.4s; animation-timing-function: ease-in-out; }

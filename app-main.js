@@ -837,6 +837,38 @@ function _renderCustomRemindersList() {
   return html;
 }
 
+// بيانات حساب ما تتخلطش بحساب تاني: بتتركن جانبًا باسم صاحبها وبترجع لما يدخل تاني (من غير مسح)
+function _isolateAccount(uid) {
+  const owner = localStorage.getItem('vaultOwner');
+  if (!owner || owner === uid) { localStorage.setItem('vaultOwner', uid); return false; }
+  [STORAGE_KEY, BGT_KEY, WALLETS_KEY, REMINDERS_KEY, 'vaultDirty_invest', 'vaultDirty_bgt', 'vaultBak_invest', 'vaultBak_bgt'].forEach(k => {
+    const mine = localStorage.getItem(k), theirs = localStorage.getItem(k + '@' + uid);
+    localStorage.removeItem(k + '@' + uid);
+    if (mine !== null) { localStorage.removeItem(k); localStorage.setItem(k + '@' + owner, mine); }
+    if (theirs !== null) localStorage.setItem(k, theirs);
+  });
+  localStorage.setItem('vaultOwner', uid);
+  return true;
+}
+// حفظ الأجزاء اللي اتغيّرت بس (بدل الشجرة كلها) عشان جهاز قديم ما يمسحش تعديلات جهاز تاني
+function _norm(x) { // نفس شكل Realtime Database: من غير قيم فاضية، وبترتيب مفاتيح ثابت
+  if (!x || typeof x !== 'object') return x === undefined ? null : x;
+  if (Array.isArray(x)) { const a = x.map(_norm); return a.some(v => v !== null) ? a : null; }
+  const o = {};
+  Object.keys(x).sort().forEach(k => { const v = _norm(x[k]); if (v !== null) o[k] = v; });
+  return Object.keys(o).length ? o : null;
+}
+function _changedPaths(base, next, depth, prefix, out) {
+  out = out || {}; prefix = prefix || '';
+  const a = base || {}, b = next || {};
+  new Set([...Object.keys(a), ...Object.keys(b)]).forEach(k => {
+    const x = _norm(a[k]), y = _norm(b[k]);
+    if (JSON.stringify(x) === JSON.stringify(y)) return;
+    if (depth > 1 && x && y && typeof x === 'object' && typeof y === 'object') _changedPaths(x, y, depth - 1, prefix + k + '/', out);
+    else out[prefix + k] = y;
+  });
+  return out;
+}
 function loadState() {
   try { state = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}'); } catch(e) { state = {}; }
 }
@@ -4107,7 +4139,7 @@ async function _ssFetchInsight(d) {
   const insights = [];
 
   if (bestFund && bestFundReturn > 0) {
-    insights.push(`صندوق <strong>${bestFund.name}</strong> هو الأعلى أداءً بعائد شهري ${fmt2(bestFundReturn)} ج.م`);
+    insights.push(`صندوق <strong>${esc(bestFund.name)}</strong> هو الأعلى أداءً بعائد شهري ${fmt2(bestFundReturn)} ج.م`);
   }
 
   if (net > 0) {
@@ -4814,7 +4846,7 @@ function importJSON(e) {
     try {
       let _src = ev.target.result;
       if (isXlsx) {
-        if (!window.XLSX) await new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js'; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); });
+        if (!window.XLSX) await new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = 'https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js'; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); });
         const wb = XLSX.read(new Uint8Array(_src), { type: 'array' });
         const ws = wb.Sheets['_mataa_data'];
         if (!ws) { toast('❌ ملف Excel ده مش من تصدير التطبيق (مفيش بيانات كاملة جواه)'); return; }
@@ -9923,7 +9955,7 @@ function restoreImages() {
 
   try {
     const { initializeApp, getApps, getApp } = await import("https://www.gstatic.com/firebasejs/12.13.0/firebase-app.js");
-    const { getDatabase, ref, set, onValue, get, remove } = await import("https://www.gstatic.com/firebasejs/12.13.0/firebase-database.js");
+    const { getDatabase, ref, set, update, onValue, get, remove } = await import("https://www.gstatic.com/firebasejs/12.13.0/firebase-database.js");
     const { getAuth, signInWithPopup, signInWithRedirect, getRedirectResult, GoogleAuthProvider, onAuthStateChanged, signOut } = await import("https://www.gstatic.com/firebasejs/12.13.0/firebase-auth.js");
 
     // استخدم نفس التطبيق لو موجود
@@ -9982,6 +10014,9 @@ function restoreImages() {
         return;
       }
       try { localStorage.removeItem('localOnlyMode'); } catch(e) {}
+      // لو الحساب اتغيّر: نعزل بيانات السابق ونعيد التحميل. لو العزل فشل ما نكمّلش مزامنة
+      try { if (_isolateAccount(user.uid)) { location.reload(); return; } }
+      catch (e) { alert('تعذّر فصل بيانات الحساب السابق (التخزين مليان). المزامنة متوقفة.'); return; }
 
       try { localStorage.setItem('vaultHadSession', '1'); } catch(e) {}   // يسمح بالعرض الفوري من الجهاز في المرة الجاية
       // Logged in ✅ — أخفي شاشة الدخول وابدأ التطبيق
@@ -10003,8 +10038,14 @@ function restoreImages() {
       // ── Firebase للاستثمار (invest) — بيانات كل مستخدم منفصلة ──
       const uid = user.uid;
       const investRef = ref(db, uid + '/invest');
+      let investBase = null, budgetBase = null;
+      const _writePart = (target, base, next, depth) => {
+        if (!base) return set(target, next);
+        const changes = _changedPaths(base, next, depth);
+        return Object.keys(changes).length ? update(target, changes) : Promise.resolve();
+      };
       // ⚠️ حماية: الكتابة على السحابة ما بتتفعّلش إلا بعد أول قراءة منها (عشان جهاز فاضي/قديم ما يمسحش بيانات السحابة)
-      const _investSetImpl = (data) => { if (window._dbOnline === false) setFbStatus('📴 بدون إنترنت — محفوظ على الجهاز', '#922b18'); return _trackedSet('invest', () => set(investRef, data)); };
+      const _investSetImpl = (data) => { if (window._dbOnline === false) setFbStatus('📴 بدون إنترنت — محفوظ على الجهاز', '#922b18'); const next = JSON.parse(JSON.stringify(data)), base = investBase; investBase = next; return _trackedSet('invest', () => _writePart(investRef, base, next, 2).catch(e => { investBase = base; throw e; })); };
       window._investDeferred = investDirtyBeforeReady; investDirtyBeforeReady = false;
 
       // إلغاء الاستماع القديم لو موجود
@@ -10040,6 +10081,7 @@ function restoreImages() {
           if (!hasPendingLocalEdit) {
             try { _vaultRingIfBigger('invest', state, data); } catch(e) {}
             if (_firstInvest && window._investDeferred) { window._investDeferred = false; setTimeout(function(){ toast('ℹ️ اتحمّلت بيانات السحابة — تعديلات الجهاز قبل الاتصال اتجاهلت لحماية بياناتك'); }, 600); }
+            investBase = JSON.parse(JSON.stringify(data));
             state = data;
             restoreImages();
             localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
@@ -10096,7 +10138,7 @@ function restoreImages() {
 
       // ── Firebase للميزانية (budget) ──
       const bgtRef = ref(db, uid + '/budget');
-      const _bgtSetImpl = (data) => _trackedSet('bgt', () => set(bgtRef, data));
+      const _bgtSetImpl = (data) => { const next = JSON.parse(JSON.stringify(data)), base = budgetBase; budgetBase = next; return _trackedSet('bgt', () => _writePart(bgtRef, base, next, 4).catch(e => { budgetBase = base; throw e; })); };
       window._budgetDeferred = budgetDirtyBeforeReady; budgetDirtyBeforeReady = false;
 
       window._unsubBudget = onValue(bgtRef, (snapshot) => {
@@ -10122,6 +10164,7 @@ function restoreImages() {
           if (!hasPendingLocalEdit) {
             try { _vaultRingIfBigger('bgt', { years: BG.years, expCats: BGT_CATS, incCats: BGT_INC_CATS }, data); } catch(e) {}
             if (_firstBudget && window._budgetDeferred) { window._budgetDeferred = false; setTimeout(function(){ toast('ℹ️ اتحمّلت ميزانية السحابة — تعديلات الجهاز قبل الاتصال اتجاهلت لحماية بياناتك'); }, 600); }
+            budgetBase = JSON.parse(JSON.stringify(data));
             bgtLoadFromData(data);
             window._bgtKnownCount = _bgtItemCount(BG.years);
             try { localStorage.setItem(BGT_KEY, JSON.stringify({years: BG.years})); } catch(e) {}

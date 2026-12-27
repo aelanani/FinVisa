@@ -1,0 +1,109 @@
+<!-- ══ EXPORT MODAL ══ -->
+<div id="exportModal" style="position:fixed;inset:0;z-index:8000;background:rgba(0,0,0,0.55);align-items:flex-end;justify-content:center" onclick="if(event.target===this)closeExportModal()">
+  <div style="background:var(--card);border-radius:18px 18px 0 0;padding:22px 18px 32px;width:100%;max-width:480px;box-shadow:0 -4px 32px rgba(0,0,0,0.18);font-family:'Cairo',sans-serif">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:18px">
+      <div style="font-size:1.05rem;font-weight:800;color:var(--text)" data-i18n="export_modal_title">⬇ تصدير البيانات</div>
+      <button onclick="closeExportModal()" style="background:none;border:none;font-size:1.3rem;color:var(--muted);cursor:pointer;padding:0 4px">✕</button>
+    </div>
+    <div style="font-size:0.78rem;color:var(--text2);margin-bottom:8px;font-weight:700" data-i18n="export_file_type">نوع الملف</div>
+    <div style="display:flex;gap:10px;margin-bottom:18px">
+      <label style="flex:1;cursor:pointer">
+        <input type="radio" name="expType" value="excel" checked onchange="expTypeChanged()" style="display:none">
+        <div class="exp-type-btn" id="expTypeExcel" style="border:2px solid var(--accent2);background:rgba(91,110,74,0.1);border-radius:10px;padding:12px;text-align:center;transition:all 0.18s">
+          <div style="font-size:1.4rem">📊</div>
+          <div style="font-size:0.82rem;font-weight:800;color:var(--accent2)">Excel</div>
+          <div style="font-size:0.68rem;color:var(--muted)">.xlsx</div>
+        </div>
+      </label>
+      <label style="flex:1;cursor:pointer">
+        <input type="radio" name="expType" value="pdf" onchange="expTypeChanged()" style="display:none">
+        <div class="exp-type-btn" id="expTypePDF" style="border:2px solid var(--border);background:transparent;border-radius:10px;padding:12px;text-align:center;transition:all 0.18s">
+          <div style="font-size:1.4rem">📄</div>
+          <div style="font-size:0.82rem;font-weight:800;color:var(--text)">PDF</div>
+          <div style="font-size:0.68rem;color:var(--muted)">.pdf</div>
+        </div>
+      </label>
+    </div>
+    <div style="font-size:0.78rem;color:var(--text2);margin-bottom:8px;font-weight:700" data-i18n="export_data_range">نطاق البيانات</div>
+    <div style="display:flex;gap:10px;margin-bottom:14px">
+      <label style="flex:1;cursor:pointer">
+        <input type="radio" name="expRange" value="all" checked style="display:none">
+        <div class="exp-range-btn exp-range-active" id="expRangeAll" onclick="expRangeSelect('all')"
+          style="border:2px solid var(--accent2);background:rgba(91,110,74,0.1);border-radius:10px;padding:10px 8px;text-align:center;transition:all 0.18s;cursor:pointer">
+          <div style="font-size:0.88rem;font-weight:800;color:var(--accent2)" data-i18n="export_all_months">📅 كل الشهور</div>
+          <div style="font-size:0.68rem;color:var(--muted)" id="expAllCount" data-i18n="export_loading">جاري التحميل…</div>
+        </div>
+      </label>
+      <label style="flex:1;cursor:pointer">
+        <input type="radio" name="expRange" value="one" style="display:none">
+        <div class="exp-range-btn" id="expRangeOne" onclick="expRangeSelect('one')"
+          style="border:2px solid var(--border);background:transparent;border-radius:10px;padding:10px 8px;text-align:center;transition:all 0.18s;cursor:pointer">
+          <div style="font-size:0.88rem;font-weight:800;color:var(--text)" data-i18n="export_one_month">📆 شهر واحد</div>
+          <div style="font-size:0.68rem;color:var(--muted)" data-i18n="export_select_from_list">اختر من القائمة</div>
+        </div>
+      </label>
+    </div>
+    <div id="expMonthPicker" style="display:none;margin-bottom:14px">
+      <div style="font-size:0.78rem;color:var(--text2);margin-bottom:6px;font-weight:700" data-i18n="export_choose_month">اختر الشهر</div>
+      <select id="expMonthSelect" class="cell-input" style="width:100%;font-family:'Cairo',sans-serif"></select>
+    </div>
+    <button onclick="doExport()" id="expDoBtn"
+      style="width:100%;padding:13px;background:var(--accent2);color:#fff;border:none;border-radius:12px;font-family:'Cairo',sans-serif;font-size:1rem;font-weight:800;cursor:pointer;margin-top:4px;transition:opacity 0.2s"
+      data-i18n="export_do_btn">
+      ⬇ تصدير الآن
+    </button>
+    <div style="margin-top:16px;padding-top:14px;border-top:1px solid var(--border)">
+      <div style="font-size:0.78rem;color:var(--text2);margin-bottom:8px;font-weight:700">💾 نسخة احتياطية كاملة (JSON) — كل التبويبات</div>
+      <div style="display:flex;gap:10px">
+        <button onclick="closeExportModal();exportJSON()" style="flex:1;padding:11px;background:transparent;color:var(--accent2);border:2px solid var(--accent2);border-radius:12px;font-family:'Cairo',sans-serif;font-size:0.88rem;font-weight:800;cursor:pointer">⬇ تصدير نسخة</button>
+        <button onclick="closeExportModal();askImport('importFile')" style="flex:1;padding:11px;background:transparent;color:var(--text);border:2px solid var(--border);border-radius:12px;font-family:'Cairo',sans-serif;font-size:0.88rem;font-weight:800;cursor:pointer">⬆ استيراد نسخة</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script defer src="i18n-full.js?v=4b7aa0c1"></script>
+
+<!-- ══ شريط تنقل سفلي + زر إضافة عائم — للموبايل الرأسي فقط (الشريط العلوي بيفضل شغال زي ما هو للتابلت/الأفقي/الكمبيوتر) ══ -->
+<script defer src="tabs-enhance.js?v=a5094891"></script>
+<script>
+// تذكير النسخة الاحتياطية: لو عدّى أكتر من 14 يوم من آخر تصدير، ننبّه مرة واحدة في اليوم
+window.addEventListener('load', function () {
+  setTimeout(function () {
+    try {
+      var now = Date.now(), DAY = 86400000;
+      var last = parseInt(localStorage.getItem('lastBackupTs') || '0', 10);
+      if (!last) { localStorage.setItem('lastBackupTs', String(now)); return; } // أول مرة: نبدأ العدّ من دلوقتي
+      var lastNag = parseInt(localStorage.getItem('lastBackupNag') || '0', 10);
+      if (now - last > 14 * DAY && now - lastNag > DAY && typeof toast === 'function') {
+        localStorage.setItem('lastBackupNag', String(now));
+        toast('💾 عدّى أكتر من أسبوعين على آخر نسخة احتياطية — صدّر نسخة من قايمة التصدير');
+      }
+    } catch (e) {}
+  }, 5000);
+});
+</script>
+<script>
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", function () {
+    navigator.serviceWorker.register("./sw.js", { updateViaCache: "none" }).then(function (r) {
+      document.addEventListener("visibilitychange", function () { if (!document.hidden) r.update().catch(function () {}); });
+    }).catch(function (e) { console.warn("SW registration failed", e); });
+  });
+}
+</script>
+<script defer src="ux-layer.js?v=87e0a24c" id="ux-layer"></script>
+<script defer src="quick-add.js?v=0be43254" id="quick-add"></script>
+<script defer src="certs-debts-extras.js?v=4937d7b8"></script>
+
+
+<script defer src="i18n-extra.js?v=ff7a2fcd"></script>
+
+<script defer src="sync-status.js?v=cd98008a"></script>
+
+<script defer src="ui-text.js?v=78d88449"></script>
+<script defer src="polish.js?v=fb4d5751"></script>
+<script defer src="early-boot.js?v=8341ed9c"></script>
+</body>
+</html>
+

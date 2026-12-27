@@ -155,6 +155,7 @@
       try { return orig.apply(this, arguments); }
       catch (err) {
         console.error('[UX] render failed:', name, err);
+        if (window.logError) window.logError('render:' + name, err);
         const g = RENDER_GRID[name] && document.getElementById(RENDER_GRID[name]);
         if (g) {
           g.innerHTML = '<div class="ux-render-fail"><div class="ux-rf-ico">🛠️</div><div class="ux-rf-t">حصلت مشكلة وإحنا بنعرض القسم ده</div><div class="ux-rf-s">بياناتك سليمة ومحفوظة.</div>' +
