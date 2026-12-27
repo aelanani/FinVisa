@@ -416,11 +416,82 @@ function restoreImages() {
       window._snapRestore = async (key) => {
         const snap = await _snapGet(key); if (!snap || !snap.invest) { toast('النسخة مش موجودة'); return; }
         if (!confirm('استرجاع نسخة ' + new Date(snap.t).toLocaleString('ar-EG') + '؟\nهتستبدل الاستثمار' + (snap.budget ? ' والميزانية (' + snap.bCount + ' بند)' : '') + ' الحاليين بالنسخة دي.\n(هتتحفظ نسخة من الوضع الحالي الأول)')) return;
-        await window._snapSave('pre-restore', 'p_' + Date.now());
+        // مفيش استرجاع قبل ما السيرفر يأكد حفظ نسخة من الوضع الحالي (مهلة 15 ثانية للأوفلاين)
+        toast('⏳ بنحفظ نسخة من الوضع الحالي...');
+        const saved = await Promise.race([
+          window._snapSave('pre-restore', 'p_' + Date.now()),
+          new Promise(res => setTimeout(() => res(false), 15000))
+        ]);
+        // لو مفيش بيانات حالية أصلاً، مفيش حاجة نخاف عليها
+        if (!saved && Object.keys(state || {}).some(k => /^\d{4}-\d{2}$/.test(k))) { alert('الاسترجاع اتلغى: مقدرناش نحفظ نسخة من بياناتك الحالية. اتأكد من النت وحاول تاني.'); return; }
         state = snap.invest; try { restoreImages(); } catch (e) {} saveState();
         if (snap.budget && snap.budget.years) { bgtLoadFromData(snap.budget); window._bgtKnownCount = 0; bgtSave(); }
         try { render(); } catch (e) {} try { bgtRender(); } catch (e) {}
         toast('✅ اتسترجعت النسخة'); _bkConfirmCloud();
+      };
+      // ══ صور الكروت: بتتشفّر على الجهاز (PBKDF2 + AES-GCM) وتترفع في /_images — كلمة السر مابتتحفظش ══
+      const _b64 = (buf) => { const a = new Uint8Array(buf); let t = ''; for (let i = 0; i < a.length; i += 32768) t += String.fromCharCode.apply(null, a.subarray(i, i + 32768)); return btoa(t); };
+      const _unb64 = (t) => Uint8Array.from(atob(t), c => c.charCodeAt(0));
+      const _imgKey = async (pass, salt) => crypto.subtle.deriveKey({ name: 'PBKDF2', salt, iterations: 600000, hash: 'SHA-256' },
+        await crypto.subtle.importKey('raw', new TextEncoder().encode(pass), 'PBKDF2', false, ['deriveKey']), { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+      const _imgOpen = async (box, pass) => JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: _unb64(box.iv) }, await _imgKey(pass, _unb64(box.salt)), _unb64(box.data))));
+      const _imgLocal = () => {
+        const out = {};
+        Object.keys(state || {}).filter(m => /^\d{4}-\d{2}$/.test(m)).forEach(m => ((state[m] && state[m].visa) || []).forEach(v => {
+          if (v && (v.imgFront || v.imgBack)) out[m + '|' + v.name] = { f: v.imgFront || '', b: v.imgBack || '' };
+        }));
+        return out;
+      };
+      const _askPass = (title, twice) => new Promise(res => {
+        const w = document.createElement('div'); w.className = 'modal-overlay open';
+        const inp = 'type="password" autocomplete="off" style="width:100%;margin-bottom:8px;padding:10px"';
+        w.innerHTML = '<div class="modal-box" dir="rtl" style="max-width:420px"><div class="modal-title">' + title + '</div><input id="imgP1" placeholder="كلمة سر الصور (8 حروف على الأقل)" ' + inp + '>' +
+          (twice ? '<input id="imgP2" placeholder="اكتبها تاني" ' + inp + '><div class="cc-sub">لو نسيتها، الصور اللي على السحابة مش هترجع.</div>' : '') +
+          '<div class="modal-btns"><button class="hbtn" id="imgOk">تمام</button><button class="hbtn" id="imgNo">إلغاء</button></div></div>';
+        document.body.appendChild(w);
+        const done = (v) => { w.remove(); res(v); };
+        w.querySelector('#imgNo').onclick = () => done(null);
+        w.querySelector('#imgOk').onclick = () => {
+          const a = w.querySelector('#imgP1').value;
+          if (a.length < 8) { toast('كلمة السر قصيرة'); return; }
+          if (twice && a !== w.querySelector('#imgP2').value) { toast('الكلمتين مش زي بعض'); return; }
+          done(a);
+        };
+      });
+      window._imgUpload = async () => {
+        const local = _imgLocal();
+        if (!Object.keys(local).length) { toast('مفيش صور على الجهاز ده'); return; }
+        try {
+          const old = (await get(ref(db, uid + '/_images'))).val();
+          const pass = await _askPass('🔒 رفع الصور', !old); if (!pass) return;
+          let all = {};
+          if (old) { try { all = await _imgOpen(old, pass); } catch (e) { alert('كلمة السر غلط. ما رفعناش حاجة.'); return; } }
+          // ندمج مع اللي على السحابة عشان صور الجهاز التاني ماتتمسحش
+          Object.keys(local).forEach(k => { all[k] = { f: local[k].f || (all[k] || {}).f || '', b: local[k].b || (all[k] || {}).b || '' }; });
+          const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
+          const data = _b64(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await _imgKey(pass, salt), new TextEncoder().encode(JSON.stringify(all))));
+          if (data.length > 9000000) { alert('حجم الصور كبير على الرفع. صغّر الصور أو قلّل عددها.'); return; }
+          toast('⏳ بنرفع الصور...');
+          const ok = await Promise.race([set(ref(db, uid + '/_images'), { t: Date.now(), salt: _b64(salt), iv: _b64(iv), data }).then(() => true), new Promise(r => setTimeout(() => r(false), 60000))]);
+          toast(ok ? '✅ الصور اترفعت مشفّرة' : '⚠️ الرفع لسه ما اتأكدش — ما تقفلش التطبيق واتأكد من النت');
+        } catch (e) { alert('الرفع فشل: ' + ((e && e.code) || e)); }
+      };
+      window._imgDownload = async () => {
+        try {
+          const box = (await get(ref(db, uid + '/_images'))).val();
+          if (!box) { toast('مفيش صور على السحابة'); return; }
+          const pass = await _askPass('🔓 تنزيل الصور', false); if (!pass) return;
+          let all; try { all = await _imgOpen(box, pass); } catch (e) { alert('كلمة السر غلط.'); return; }
+          let n = 0;
+          Object.keys(state || {}).forEach(m => ((state[m] && state[m].visa) || []).forEach(v => {
+            const x = v && all[m + '|' + v.name]; if (!x) return;
+            if (!v.imgFront && x.f) { v.imgFront = x.f; n++; }
+            if (!v.imgBack && x.b) { v.imgBack = x.b; n++; }
+          }));
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+          try { render(); } catch (e) {}
+          toast('✅ نزلت ' + n + ' صورة');
+        } catch (e) { alert('التنزيل فشل: ' + ((e && e.code) || e)); }
       };
       window.snapOpen = async () => {
         let list = []; try { list = await window._snapList(); } catch (e) { toast('⚠️ مقدرتش أقرا النسخ: ' + ((e && e.code) || e)); return; }
@@ -429,6 +500,7 @@ function restoreImages() {
         const lbl = { daily: 'يومية', 'pre-import': 'قبل استيراد', 'pre-restore': 'قبل استرجاع' };
         w.innerHTML = '<div class="modal-box" dir="rtl" style="max-width:520px;max-height:90vh;overflow:auto">' +
           '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"><div class="modal-title" style="margin:0">🗂️ النسخ الاحتياطية</div><button id="snapClose" class="hdr-dropdown-close">✕</button></div>' +
+          '<div class="modal-btns" style="margin-bottom:12px"><button class="hbtn" onclick="window._imgUpload()">🔒 رفع صور الكروت</button><button class="hbtn" onclick="window._imgDownload()">🔓 تنزيل الصور</button></div>' +
           (list.length ? list.map(x => '<div class="item-card fin-st" style="--st:' + FIN_ST.info + ';margin-bottom:10px"><div class="cc-head"><div class="cc-head-main"><div class="cc-title">' + new Date(x.t).toLocaleString('ar-EG') + '</div><div class="cc-sub"><span class="badge badge-partial">' + (lbl[x.label] || x.label) + '</span> ' + (x.hasBudget ? x.bCount + ' بند ميزانية' : 'من غير ميزانية') + '</div></div></div><div class="modal-btns"><button class="hbtn" data-dl="' + x.key + '">⬇ تنزيل</button><button class="hbtn" data-rs="' + x.key + '">↩ استرجاع</button></div></div>').join('') : '<div class="cc-sub">لسه مفيش نسخ. أول نسخة بتتعمل تلقائي أول مرة تفتح التطبيق كل يوم.</div>') + '</div>';
         document.body.appendChild(w);
         w.addEventListener('click', ev => {

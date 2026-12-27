@@ -31,6 +31,14 @@
           "$other": { ".validate": false }
         }
       },
+      "_images": {
+        ".validate": "newData.hasChildren(['t', 'salt', 'iv', 'data'])",
+        "t": { ".validate": "newData.isNumber()" },
+        "salt": { ".validate": "newData.isString() && newData.val().length <= 64" },
+        "iv": { ".validate": "newData.isString() && newData.val().length <= 64" },
+        "data": { ".validate": "newData.isString() && newData.val().length <= 9000000" },
+        "$other": { ".validate": false }
+      },
       "$other": { ".validate": false }
     }
   }

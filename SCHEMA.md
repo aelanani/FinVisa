@@ -6,6 +6,7 @@
 | `invest` | الفيزا والشهادات والصناديق والمديونيات (مفاتيح الشهور `YYYY-MM`) |
 | `budget` | `years`, `expCats`, `incCats` |
 | `_snapshots/<key>` | `t`, `label`, `invest`, `budget`, `bCount` |
+| `_images` | صور الكروت مشفّرة: `t`, `salt`, `iv`, `data` |
 | `_snapIndex/<key>` | `t`, `label`, `bCount`, `hasBudget` |
 
 المفاتيح `d_*` نسخ يومية (آخر 14)، و`p_*` قبل الاستيراد/الاسترجاع (آخر 10).
