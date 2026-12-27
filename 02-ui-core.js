@@ -654,6 +654,7 @@ function renderVisa() {
         </div>
         <div style="display:flex;flex-direction:column;align-items:center;gap:6px;flex-shrink:0">
           <span class="drag-handle" title="اسحب لإعادة الترتيب" onclick="event.stopPropagation()">⠿</span>
+          <button type="button" onclick="event.stopPropagation();openImgModal(${origIdx})" title="صور البطاقة" aria-label="صور البطاقة" style="background:none;border:none;padding:4px;cursor:pointer;font-size:1rem;color:${hasImgs?'var(--accent3)':'var(--muted)'}">📷</button>
           <button class="btn-danger-sm" onclick="event.stopPropagation();deleteVisa(${origIdx})">🗑</button>
           <span class="cc-chevron">▼</span>
         </div>
