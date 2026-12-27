@@ -881,12 +881,12 @@ function refreshImgSlots() {
   const front = document.getElementById('imgSlotFront');
   const back = document.getElementById('imgSlotBack');
   if (v.imgFront) {
-    front.innerHTML = `<img src="${v.imgFront}" alt="وجه" style="width:100%;max-height:130px;object-fit:contain;border-radius:7px"><div style="display:flex;gap:5px;margin-top:5px"><div class="img-slot-label" style="color:var(--accent2);flex:1">✓ محمّل</div><button onclick="openImgZoom('${currentImgVisaIdx}','front')" style="background:var(--accent);color:#fff;border:none;border-radius:5px;padding:3px 8px;font-size:0.7rem;cursor:pointer;font-family:'Cairo',sans-serif">🔍 تكبير</button></div>`;
+    front.innerHTML = `<img src="${v.imgFront}" alt="وجه" style="width:100%;max-height:130px;object-fit:contain;border-radius:7px"><div style="display:flex;gap:5px;margin-top:5px"><div class="img-slot-label" style="color:var(--accent2);flex:1">✓ محمّل</div><button onclick="event.stopPropagation();openImgZoom('${currentImgVisaIdx}','front')" style="background:var(--accent);color:#fff;border:none;border-radius:5px;padding:3px 8px;font-size:0.7rem;cursor:pointer;font-family:'Cairo',sans-serif">🔍 تكبير</button></div>`;
   } else {
     front.innerHTML = `<div class="img-slot-icon"><span style="font-size:40px;display:inline-block;vertical-align:middle;line-height:1">🖼️</span></div><div class="img-slot-label">اضغط لرفع صورة الوجه</div>`;
   }
   if (v.imgBack) {
-    back.innerHTML = `<img src="${v.imgBack}" alt="ظهر" style="width:100%;max-height:130px;object-fit:contain;border-radius:7px"><div style="display:flex;gap:5px;margin-top:5px"><div class="img-slot-label" style="color:var(--accent2);flex:1">✓ محمّل</div><button onclick="openImgZoom('${currentImgVisaIdx}','back')" style="background:var(--accent);color:#fff;border:none;border-radius:5px;padding:3px 8px;font-size:0.7rem;cursor:pointer;font-family:'Cairo',sans-serif">🔍 تكبير</button></div>`;
+    back.innerHTML = `<img src="${v.imgBack}" alt="ظهر" style="width:100%;max-height:130px;object-fit:contain;border-radius:7px"><div style="display:flex;gap:5px;margin-top:5px"><div class="img-slot-label" style="color:var(--accent2);flex:1">✓ محمّل</div><button onclick="event.stopPropagation();openImgZoom('${currentImgVisaIdx}','back')" style="background:var(--accent);color:#fff;border:none;border-radius:5px;padding:3px 8px;font-size:0.7rem;cursor:pointer;font-family:'Cairo',sans-serif">🔍 تكبير</button></div>`;
   } else {
     back.innerHTML = `<div class="img-slot-icon"><span style="font-size:40px;display:inline-block;vertical-align:middle;line-height:1">🖼️</span></div><div class="img-slot-label">اضغط لرفع صورة الظهر</div>`;
   }
@@ -901,16 +901,50 @@ function handleImgUpload(e) {
   const file = e.target.files[0];
   if (!file) return;
   const reader = new FileReader();
-  reader.onload = ev => {
-    const v = getData().visa[currentImgVisaIdx];
-    if (currentImgSide === 'front') v.imgFront = ev.target.result;
-    else v.imgBack = ev.target.result;
+  const target = getData().visa[currentImgVisaIdx], side = currentImgSide;
+  reader.onload = async ev => {
+    const v = target, small = await _shrinkImg(ev.target.result);
+    if (side === 'front') v.imgFront = small;
+    else v.imgBack = small;
     autoSave(); refreshImgSlots(); renderVisa();
     toast('✅ تم رفع الصورة');
   };
   reader.readAsDataURL(file);
   e.target.value = '';
 }
+
+// ══ تصغير صور الكروت (مساحة المتصفح صغيرة) — 1200px و JPEG ══
+function _shrinkImg(src) {
+  return new Promise(res => {
+    const im = new Image();
+    im.onload = () => {
+      const k = Math.min(1, 1200 / Math.max(im.width, im.height));
+      const c = document.createElement('canvas');
+      c.width = Math.round(im.width * k); c.height = Math.round(im.height * k);
+      const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(im, 0, 0, c.width, c.height);
+      const out = c.toDataURL('image/jpeg', 0.75);
+      res(out.length < src.length ? out : src);
+    };
+    im.onerror = () => res(src);
+    im.src = src;
+  });
+}
+// الصور الكبيرة المحفوظة من قبل بتتصغر مرة واحدة
+async function _shrinkOldImgs() {
+  let changed = false;
+  for (const m of Object.values(state || {})) {
+    for (const v of (m && m.visa) || []) {
+      for (const f of ['imgFront', 'imgBack']) {
+        const src = v && v[f];
+        if (!src || src.length < 300000) continue;
+        const out = await _shrinkImg(src);
+        if (out !== src && v[f] === src) { v[f] = out; changed = true; }
+      }
+    }
+  }
+  if (changed) { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {} }
+}
+setTimeout(_shrinkOldImgs, 8000);
 
 function clearVisaImgs() {
   const v = getData().visa[currentImgVisaIdx];
