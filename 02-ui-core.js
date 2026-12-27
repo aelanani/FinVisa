@@ -654,7 +654,7 @@ function renderVisa() {
         </div>
         <div style="display:flex;flex-direction:column;align-items:center;gap:6px;flex-shrink:0">
           <span class="drag-handle" title="اسحب لإعادة الترتيب" onclick="event.stopPropagation()">⠿</span>
-          <button type="button" onclick="event.stopPropagation();openImgModal(${origIdx})" title="صور البطاقة" aria-label="صور البطاقة" style="background:none;border:none;padding:4px;cursor:pointer;font-size:1rem;color:${hasImgs?'var(--accent3)':'var(--muted)'}">📷</button>
+          <button type="button" onclick="event.stopPropagation();openImgView(${origIdx})" title="صور البطاقة" aria-label="صور البطاقة" style="background:none;border:none;padding:4px;cursor:pointer;font-size:1rem;color:${hasImgs?'var(--accent3)':'var(--muted)'}">📷</button>
           <button class="btn-danger-sm" onclick="event.stopPropagation();deleteVisa(${origIdx})">🗑</button>
           <span class="cc-chevron">▼</span>
         </div>
@@ -876,6 +876,28 @@ function openImgModal(idx) {
   document.getElementById('imgModal').classList.add('open');
 }
 
+// عرض فقط (من الكارت المقفول)
+function openImgView(idx) {
+  const v = getData().visa[idx];
+  const imgs = [v.imgFront, v.imgBack].filter(Boolean);
+  if (!imgs.length) { toast('مفيش صورة للكارت ده'); return; }
+  const w = document.createElement('div');
+  w.style.cssText = 'position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,0.92);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:16px';
+  imgs.forEach(src => { const im = new Image(); im.src = src; im.style.cssText = 'max-width:100%;min-height:0;flex:0 1 auto;object-fit:contain;border-radius:10px'; w.appendChild(im); });
+  w.onclick = () => w.remove();
+  document.body.appendChild(w);
+}
+// علّم الصورة إنها اتغيرت على الجهاز ده عشان تترفع
+function _imgTouched(v, side) {
+  try {
+    const month = Object.keys(state).find(m => state[m] && state[m].visa && state[m].visa.includes(v));
+    const p = JSON.parse(localStorage.getItem('vaultImgPending') || '{}');
+    p[month + '|' + v.name + '|' + (side === 'front' ? 'f' : 'b')] = Date.now();
+    localStorage.setItem('vaultImgPending', JSON.stringify(p));
+  } catch (e) {}
+  setTimeout(() => { if (window._imgSync) window._imgSync(); }, 800);
+}
+
 function refreshImgSlots() {
   const v = getData().visa[currentImgVisaIdx];
   const front = document.getElementById('imgSlotFront');
@@ -906,6 +928,7 @@ function handleImgUpload(e) {
     const v = target, small = await _shrinkImg(ev.target.result);
     if (side === 'front') v.imgFront = small;
     else v.imgBack = small;
+    _imgTouched(v, side);
     autoSave(); refreshImgSlots(); renderVisa();
     toast('✅ تم رفع الصورة');
   };
@@ -949,6 +972,7 @@ setTimeout(_shrinkOldImgs, 8000);
 function clearVisaImgs() {
   const v = getData().visa[currentImgVisaIdx];
   v.imgFront = ''; v.imgBack = '';
+  _imgTouched(v, 'front'); _imgTouched(v, 'back');
   autoSave(); refreshImgSlots(); renderVisa();
   toast('🗑 تم حذف الصور');
 }

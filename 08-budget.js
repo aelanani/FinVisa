@@ -234,14 +234,14 @@ function _vaultRingIfBigger(kind, localObj, cloudObj) {
   if (kind === 'bgt') { lc = _bgtItemCount(localObj && localObj.years); cc = _bgtItemCount(cloudObj && cloudObj.years); }
   else { lc = JSON.stringify(localObj || {}).length; cc = JSON.stringify(cloudObj || {}).length; if (lc < 3000) return; }
   if (!(lc > cc * 1.15 && lc > (kind === 'bgt' ? 3 : 0))) return;
-  const s = JSON.stringify(localObj);
+  const s = JSON.stringify(localObj, _noImg);
   if (s.length > 1500000) return;
   const K = 'vaultBak_' + kind;
   let arr = []; try { arr = JSON.parse(localStorage.getItem(K) || '[]'); } catch (e) {}
   if (arr.length && arr[0].len === s.length) return;
   arr.unshift({ t: Date.now(), count: lc, len: s.length, data: localObj });
   arr = arr.slice(0, 3);
-  try { localStorage.setItem(K, JSON.stringify(arr)); } catch (e) { try { localStorage.setItem(K, JSON.stringify(arr.slice(0, 1))); } catch (e2) {} }
+  try { localStorage.setItem(K, JSON.stringify(arr, _noImg)); } catch (e) { try { localStorage.setItem(K, JSON.stringify(arr.slice(0, 1), _noImg)); } catch (e2) {} }
 }
 window.vaultListBackups = function () {
   const out = [];

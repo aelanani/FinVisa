@@ -458,41 +458,71 @@ function restoreImages() {
           done(a);
         };
       });
-      window._imgUpload = async () => {
-        const local = _imgLocal();
-        if (!Object.keys(local).length) { toast('مفيش صور على الجهاز ده'); return; }
+      // مزامنة تلقائية: المفتاح (مش كلمة السر) بيتحفظ على الجهاز في IndexedDB ومايتقريش من الكود
+      const _keyDb = (mode, val) => new Promise((res, rej) => {
+        const o = indexedDB.open('vaultImgKey', 1);
+        o.onupgradeneeded = () => o.result.createObjectStore('k');
+        o.onerror = () => rej(o.error);
+        o.onsuccess = () => {
+          const st = o.result.transaction('k', mode).objectStore('k');
+          const r = mode === 'readwrite' ? st.put(val, uid) : st.get(uid);
+          r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+        };
+      });
+      let _imgBusy = false, _imgAgain = false, _imgSkip = false;
+      window._imgSync = async (manual) => {
+        if (_imgBusy) { _imgAgain = true; return; }
+        _imgBusy = true;
         try {
-          const old = (await get(ref(db, uid + '/_images'))).val();
-          const pass = await _askPass('🔒 رفع الصور', !old); if (!pass) return;
-          let all = {};
-          if (old) { try { all = await _imgOpen(old, pass); } catch (e) { alert('كلمة السر غلط. ما رفعناش حاجة.'); return; } }
-          // ندمج مع اللي على السحابة عشان صور الجهاز التاني ماتتمسحش
-          Object.keys(local).forEach(k => { all[k] = { f: local[k].f || (all[k] || {}).f || '', b: local[k].b || (all[k] || {}).b || '' }; });
-          const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
-          const data = _b64(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await _imgKey(pass, salt), new TextEncoder().encode(JSON.stringify(all))));
-          if (data.length > 9000000) { alert('حجم الصور كبير على الرفع. صغّر الصور أو قلّل عددها.'); return; }
-          toast('⏳ بنرفع الصور...');
-          const ok = await Promise.race([set(ref(db, uid + '/_images'), { t: Date.now(), salt: _b64(salt), iv: _b64(iv), data }).then(() => true), new Promise(r => setTimeout(() => r(false), 60000))]);
-          toast(ok ? '✅ الصور اترفعت مشفّرة' : '⚠️ الرفع لسه ما اتأكدش — ما تقفلش التطبيق واتأكد من النت');
-        } catch (e) { alert('الرفع فشل: ' + ((e && e.code) || e)); }
-      };
-      window._imgDownload = async () => {
-        try {
+          if (manual) _imgSkip = false;
           const box = (await get(ref(db, uid + '/_images'))).val();
-          if (!box) { toast('مفيش صور على السحابة'); return; }
-          const pass = await _askPass('🔓 تنزيل الصور', false); if (!pass) return;
-          let all; try { all = await _imgOpen(box, pass); } catch (e) { alert('كلمة السر غلط.'); return; }
-          let n = 0;
-          Object.keys(state || {}).forEach(m => ((state[m] && state[m].visa) || []).forEach(v => {
-            const x = v && all[m + '|' + v.name]; if (!x) return;
-            if (!v.imgFront && x.f) { v.imgFront = x.f; n++; }
-            if (!v.imgBack && x.b) { v.imgBack = x.b; n++; }
+          const pend = _readJson('vaultImgPending', {});
+          if (!box && !Object.keys(_imgLocal()).length) return;
+          let saved = null; try { saved = await _keyDb('readonly'); } catch (e) {}
+          let all = null;
+          if (saved && box && saved.salt === box.salt) {
+            try { all = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: _unb64(box.iv) }, saved.key, _unb64(box.data)))); } catch (e) { saved = null; }
+          } else if (box) saved = null;
+          if (!saved) {
+            if (_imgSkip) return;
+            const pass = await _askPass('🔒 مزامنة صور الكروت', !box);
+            if (!pass) { _imgSkip = true; return; }
+            const salt = box ? _unb64(box.salt) : crypto.getRandomValues(new Uint8Array(16));
+            if (box) { try { all = await _imgOpen(box, pass); } catch (e) { _imgSkip = true; alert('كلمة السر غلط. حدّث الصفحة وحاول تاني.'); return; } }
+            saved = { key: await _imgKey(pass, salt), salt: _b64(salt) };
+            try { await _keyDb('readwrite', saved); } catch (e) {}
+          }
+          all = all || {};
+          let upload = false, got = false;
+          Object.keys(state || {}).filter(m => /^\d{4}-\d{2}$/.test(m)).forEach(m => ((state[m] && state[m].visa) || []).forEach(v => {
+            if (!v) return;
+            const k = m + '|' + v.name;
+            [['f', 'imgFront'], ['b', 'imgBack']].forEach(([side, field]) => {
+              const cloud = all[k] && all[k][side], mine = v[field] || '';
+              // تعديل عملته على الجهاز ده (رفع أو حذف) هو اللي يكسب، غير كده السحابة
+              if (pend[k + '|' + side] || (cloud === undefined && mine)) {
+                if (cloud !== mine) { all[k] = all[k] || {}; all[k][side] = mine; upload = true; }
+              } else if (cloud !== undefined && cloud !== mine) { v[field] = cloud; got = true; }
+            });
           }));
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-          try { render(); } catch (e) {}
-          toast('✅ نزلت ' + n + ' صورة');
-        } catch (e) { alert('التنزيل فشل: ' + ((e && e.code) || e)); }
+          if (got) { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {} try { render(); } catch (e) {} }
+          if (upload) {
+            const iv = crypto.getRandomValues(new Uint8Array(12));
+            const data = _b64(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, saved.key, new TextEncoder().encode(JSON.stringify(all))));
+            if (data.length > 9000000) { alert('حجم الصور كبير على الرفع. قلّل عدد الصور.'); return; }
+            await set(ref(db, uid + '/_images'), { t: Date.now(), salt: saved.salt, iv: _b64(iv), data });
+          }
+          const now = _readJson('vaultImgPending', {});
+          Object.keys(pend).forEach(k => { if (now[k] === pend[k]) delete now[k]; });
+          localStorage.setItem('vaultImgPending', JSON.stringify(now));
+          if (manual || upload || got) toast('✅ صور الكروت متزامنة');
+        } catch (e) { if (manual || (e && e.code)) toast('⚠️ صور الكروت ما اتزامنتش: ' + ((e && e.code) || e)); }
+        finally { _imgBusy = false; if (_imgAgain) { _imgAgain = false; window._imgSync(); } }
       };
+      let _imgTries = 0;
+      const _imgStart = () => { if (!fbLoaded) { if (++_imgTries < 40) setTimeout(_imgStart, 3000); return; } window._imgSync(); };
+      setTimeout(_imgStart, 10000);
+      document.addEventListener('visibilitychange', () => { if (!document.hidden && fbLoaded) window._imgSync(); });
       window.snapOpen = async () => {
         let list = []; try { list = await window._snapList(); } catch (e) { toast('⚠️ مقدرتش أقرا النسخ: ' + ((e && e.code) || e)); return; }
         const old = document.getElementById('snapModal'); if (old) old.remove();
@@ -500,7 +530,7 @@ function restoreImages() {
         const lbl = { daily: 'يومية', 'pre-import': 'قبل استيراد', 'pre-restore': 'قبل استرجاع' };
         w.innerHTML = '<div class="modal-box" dir="rtl" style="max-width:520px;max-height:90vh;overflow:auto">' +
           '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"><div class="modal-title" style="margin:0">🗂️ النسخ الاحتياطية</div><button id="snapClose" class="hdr-dropdown-close">✕</button></div>' +
-          '<div class="modal-btns" style="margin-bottom:12px"><button class="hbtn" onclick="window._imgUpload()">🔒 رفع صور الكروت</button><button class="hbtn" onclick="window._imgDownload()">🔓 تنزيل الصور</button></div>' +
+          '<div class="modal-btns" style="margin-bottom:12px"><button class="hbtn" onclick="window._imgSync(true)">🔄 مزامنة صور الكروت</button></div>' +
           (list.length ? list.map(x => '<div class="item-card fin-st" style="--st:' + FIN_ST.info + ';margin-bottom:10px"><div class="cc-head"><div class="cc-head-main"><div class="cc-title">' + new Date(x.t).toLocaleString('ar-EG') + '</div><div class="cc-sub"><span class="badge badge-partial">' + (lbl[x.label] || x.label) + '</span> ' + (x.hasBudget ? x.bCount + ' بند ميزانية' : 'من غير ميزانية') + '</div></div></div><div class="modal-btns"><button class="hbtn" data-dl="' + x.key + '">⬇ تنزيل</button><button class="hbtn" data-rs="' + x.key + '">↩ استرجاع</button></div></div>').join('') : '<div class="cc-sub">لسه مفيش نسخ. أول نسخة بتتعمل تلقائي أول مرة تفتح التطبيق كل يوم.</div>') + '</div>';
         document.body.appendChild(w);
         w.addEventListener('click', ev => {

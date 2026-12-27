@@ -91,7 +91,7 @@
       let txt = JSON.stringify(roots().state);
       if (txt.length > 1500000 && has('stateWithoutImages')) txt = JSON.stringify(stateWithoutImages());
       const prev = localStorage.getItem(LG_A); if (prev) localStorage.setItem(LG_B, prev);
-      localStorage.setItem(LG_A, JSON.stringify({ t: Date.now(), wallets: roots().wallets, state: JSON.parse(txt) }));
+      localStorage.setItem(LG_A, JSON.stringify({ t: Date.now(), wallets: roots().wallets, state: JSON.parse(txt) }, (k, v) => (k === 'imgFront' || k === 'imgBack') ? '' : v));
     } catch (e) { /* التخزين ممتلئ: نتجاهل */ }
   }
   function restoreLastGood() {

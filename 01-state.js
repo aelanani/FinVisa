@@ -899,11 +899,21 @@ function _canon(x) {
 }
 function _sameData(a, b) { return JSON.stringify(_canon(a)) === JSON.stringify(_canon(b)); }
 function _readJson(key, fallback) { try { return JSON.parse(localStorage.getItem(key)) || fallback; } catch (e) { return fallback; } }
+// نسخ الأمان المحلية من غير صور (كانت بتكرر الصور وتملا مساحة المتصفح)
+const _noImg = (k, v) => (k === 'imgFront' || k === 'imgBack') ? '' : v;
+(function _cleanCopies() {
+  try {
+    Object.keys(localStorage).filter(k => /^(mataa_last_good_|vaultBak_invest)/.test(k)).forEach(k => {
+      const old = localStorage.getItem(k), slim = JSON.stringify(JSON.parse(old), _noImg);
+      if (slim.length < old.length) { localStorage.removeItem(k); localStorage.setItem(k, slim); }
+    });
+  } catch (e) {}
+})();
 function _stashLocal(kind, data, count) {
   const K = 'vaultBak_' + kind;
   const arr = _readJson(K, []);
   arr.unshift({ t: Date.now(), count, len: JSON.stringify(data).length, data });
-  try { localStorage.setItem(K, JSON.stringify(arr.slice(0, 3))); return true; } catch (e) { return false; }
+  try { localStorage.setItem(K, JSON.stringify(arr.slice(0, 3), _noImg)); return true; } catch (e) { return false; }
 }
 const _ASK_UNSYNCED = 'فيه تعديلات على الجهاز ده لسه متحفظتش على السحابة.\n\nموافق = ارفع نسخة الجهاز\nإلغاء = استخدم نسخة السحابة (ونسيب نسخة من الجهاز للاسترجاع)';
 
