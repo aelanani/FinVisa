@@ -6119,7 +6119,7 @@ function _groupDueItems(items) {
   items.forEach(it => {
     const key = (it.groupKey || it.name || '').trim();
     const found = groups.find(g =>
-      g.type === it.type && g.done === it.done && g.dueKey === it.dueKey &&
+      g.type === it.type && g.done === it.done && g.dueKey === it.dueKey && g.yearlyDaysUntil === it.yearlyDaysUntil &&
       // نفس اليوم — أو الاتنين متأخرين (المتأخر بيتجمّع حتى لو اليوم مختلف)
       (g.day === it.day || (g.overdue && it.overdue && !it.custom)) &&
       (it.custom ? g.groupKey === key : _dueSameName(g.groupKey, key))
@@ -6146,6 +6146,7 @@ function _groupDueItems(items) {
       const shortest = g._keys.slice().sort((x, y) => x.length - y.length)[0] || g.groupKey;
       g.groupKey = shortest.replace(/[\s\-_]*[0-9\u0660-\u0669]+\s*$/, '').trim() || shortest;
     }
+    if (g.count > 1 && g.isYearly) g.groupKey = 'تجديد الفيزا';
     g.displayName = g.count > 1 ? `${g.groupKey} (${g.count})` : g.name;
   });
   return groups;
@@ -6173,7 +6174,7 @@ function renderDueDates() {
     if (parseNum(v.renewFee) <= 0) return;
     const ren = _visaNextRenewal(v);
     if (!ren) return;
-    items.push({ name: (v.name || 'بطاقة') + ' — تجديد سنوي', groupKey: 'visa-renew-' + vIdx, type: '🔄 تجديد الفيزا', day: ren.target.getDate(), amount: parseNum(v.renewFee), done: false, isIncome: false, isYearly: true, yearlyDaysUntil: ren.daysUntil, yearlyWeekday: ren.weekday });
+    items.push({ name: (v.name || 'بطاقة') + ' — تجديد سنوي', groupKey: 'visa-renew-' + vIdx, type: '🔄 تجديد الفيزا', day: ren.target.getDate(), amount: parseNum(v.renewFee), done: false, isIncome: false, visaIdx: vIdx, isYearly: true, yearlyDaysUntil: ren.daysUntil, yearlyWeekday: ren.weekday });
   });
   const curMonthKeyForCerts = getCurrentMonthKey();
   d.certs.forEach((c, cIdx) => {
@@ -8880,7 +8881,7 @@ function renderDueDropdownContent() {
     if (parseNum(v.renewFee) <= 0) return;
     const ren = _visaNextRenewal(v);
     if (!ren) return;
-    items.push({ name: (v.name || 'بطاقة') + ' — تجديد سنوي', groupKey: 'visa-renew-' + vIdx, type: '🔄 تجديد الفيزا', day: ren.target.getDate(), amount: parseNum(v.renewFee), done: false, isIncome: false, isYearly: true, yearlyDaysUntil: ren.daysUntil, yearlyWeekday: ren.weekday });
+    items.push({ name: (v.name || 'بطاقة') + ' — تجديد سنوي', groupKey: 'visa-renew-' + vIdx, type: '🔄 تجديد الفيزا', day: ren.target.getDate(), amount: parseNum(v.renewFee), done: false, isIncome: false, visaIdx: vIdx, isYearly: true, yearlyDaysUntil: ren.daysUntil, yearlyWeekday: ren.weekday });
   });
   const curKeyForCertsDrop = getCurrentMonthKey();
   d.certs.forEach((c, cIdx) => {
@@ -8981,6 +8982,12 @@ function renderDueDropdownContent() {
           const _nd = getDebtNextDue(dd2, today);
           return row('📋', dd2.name || 'قسط', _nd ? fmt(_nd.amount) : '✓ مسدد', _nd ? 'var(--text)' : 'var(--muted)',
             _nd ? `<button class="ur-mini pay" onclick="event.stopPropagation();closeDueDropdown();openDebtModal(${di})">سداد</button>` : '', 'debt', di);
+        }).join('');
+      }
+      if (it.type === '🔄 تجديد الفيزا' && it.visaIdxs && it.visaIdxs.length > 1) {
+        return it.visaIdxs.map(vi => {
+          const v = d.visa[vi]; if (!v) return '';
+          return row('🔄', v.name || 'بطاقة', fmt(parseNum(v.renewFee)), 'var(--text)', '', 'visa', vi);
         }).join('');
       }
       if (it.type === '💳 فيزا' && it.visaIdxs && it.visaIdxs.length > 1) {
