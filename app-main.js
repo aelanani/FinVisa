@@ -10217,7 +10217,9 @@ function restoreImages() {
       const _bgtSetImpl = (data) => { const next = JSON.parse(JSON.stringify(data)), base = budgetBase; budgetBase = next; return _trackedSet('bgt', () => _writePart(bgtRef, base, next, 4).catch(e => { budgetBase = base; throw e; })); };
       window._budgetDeferred = budgetDirtyBeforeReady; budgetDirtyBeforeReady = false;
 
-      window._unsubBudget = onValue(bgtRef, (snapshot) => {
+      let _bgtLast = null, _bgtRetry = null;
+      window._unsubBudget = onValue(bgtRef, function onBgt(snapshot) {
+        _bgtLast = snapshot; clearTimeout(_bgtRetry);
         const data = snapshot.val();
         const _firstBudget = !bgtFbSet;
         if (_firstBudget) bgtFbSet = _bgtSetImpl;
@@ -10256,9 +10258,10 @@ function restoreImages() {
         bgtFbLoaded = true;
         try { window._splashMark && window._splashMark('bgt'); } catch (e) {}
         setBgtStatus('☁️ متزامن', 'var(--accent2)', 'var(--surface)', 'var(--border)');
-        if (hasPendingLocalEdit) return;
+        // تحديث وصل وإحنا بنحفظ: ما نرميهوش، نطبّقه بعد ما الحفظ يخلص
+        if (hasPendingLocalEdit) { _bgtRetry = setTimeout(() => onBgt(_bgtLast), 700); return; }
         if (fbLoaded && typeof updateHeaderStats === 'function') updateHeaderStats();
-        if (document.querySelector('.tab.active')?.getAttribute('onclick')?.includes('budget')) {
+        if (document.getElementById('page-budget')?.classList.contains('active') || document.querySelector('.tab.active')?.getAttribute('onclick')?.includes('budget')) {
           bgtRender();
         }
       }, () => {
