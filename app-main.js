@@ -10628,3 +10628,17 @@ function _lentHtml() {
   const rows = list.map(x => `<tr><td ${td}>${x.dir === 'عليا' ? 'عليا' : 'ليا'}</td><td ${td}>${esc(x.name)}</td><td ${td}>${Number(x.amount)}</td><td ${td}>${esc(x.date)}</td><td ${td}>${Math.max(0, Math.floor((Date.now() - new Date(x.date + 'T00:00')) / 86400000))}</td></tr>`).join('');
   return `<h3>🤝 السلف — ${_lentTotals(list)}</h3><table style="width:100%;border-collapse:collapse"><tr><th ${td}>ليا/عليا</th><th ${td}>الاسم</th><th ${td}>المبلغ</th><th ${td}>التاريخ</th><th ${td}>عدد الأيام</th></tr>${rows}</table>`;
 }
+
+// الضغط في أي مكان في خانة التاريخ (أو على الإطار وعنوان "التاريخ:") يفتح التقويم على طول
+document.addEventListener('click', e => {
+  const t = e.target;
+  if (!t || !t.closest) return;
+  let inp = t.closest('input[type="date"], input[type="month"]');
+  if (!inp) {
+    const box = t.parentElement && (t.matches('label') ? t.parentElement : t);
+    const found = box ? box.querySelectorAll(':scope > input[type="date"], :scope > input[type="month"]') : [];
+    if (found.length === 1) inp = found[0];
+  }
+  if (!inp || inp.disabled || inp.readOnly || !inp.showPicker) return;
+  try { inp.showPicker(); } catch (_) {}
+});
