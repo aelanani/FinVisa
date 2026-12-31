@@ -8852,6 +8852,11 @@ function _bdText(n) {
 }
 function _dueChipText(it) {
   if (it.overdue) return remT('when_late', { d: remDays(Math.max(1, it.daysLate || 1)) });
+  // الموعد لسه ماجاش بس مفيش يوم عمل قبله (جمعة/إجازة): نعرض اليوم الصح وننبه للدفع النهاردة
+  if (it.daysUntil > 0 && !(it.businessDaysUntil > 0)) {
+    const when = _dueWhenText(it.daysUntil, false);
+    return APP_LANG === 'en' ? `${when} · holiday, pay today` : `${when} (إجازة، ادفع النهاردة)`;
+  }
   return _bdText(it.businessDaysUntil);
 }
 function _fzTitle(it) { return it.fz && it.fz.level !== 'done' ? remT('fz_tip', { p: Math.round(it.fz.u * 100) }) : ''; }
