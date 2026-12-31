@@ -10650,3 +10650,81 @@ document.addEventListener('click', e => {
   if (!inp || inp.disabled || inp.readOnly || !inp.showPicker) return;
   try { inp.showPicker(); } catch (_) {}
 });
+
+// ═══ تصدير المواعيد والتذكيرات لملف تقويم (.ics) ═══
+function buildVaultIcs() {
+  const d = getData(), now = new Date(), today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const p = n => String(n).padStart(2, '0');
+  const ymd = x => x.getFullYear() + p(x.getMonth() + 1) + p(x.getDate());
+  const at = key => new Date(key + 'T00:00:00');
+  const esc = s => String(s || '').replace(/\\/g, '\\\\').replace(/[;,]/g, '\\$&').replace(/\r?\n/g, '\\n');
+  const stamp = now.toISOString().replace(/[-:]|\.\d+/g, '');
+  const out = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Vault//AR', 'CALSCALE:GREGORIAN'];
+  const add = (uid, date, title, rule, early) => {
+    if (date < today && !rule) return;
+    out.push('BEGIN:VEVENT', 'UID:' + uid + '@vault', 'DTSTAMP:' + stamp, 'DTSTART:' + ymd(date) + 'T090000', 'DURATION:PT15M', 'SUMMARY:' + esc(title));
+    if (rule) out.push('RRULE:' + rule);
+    const alarm = t => out.push('BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:' + esc(title), 'TRIGGER:' + t, 'END:VALARM');
+    alarm('PT0S');
+    if (early) { // تنبيه في آخر يوم عمل قبل الميعاد
+      const w = new Date(date); let n = 0;
+      do { w.setDate(w.getDate() - 1); n++; } while (!_isWorkDay(w) && n < 10);
+      alarm('-P' + n + 'D');
+    }
+    out.push('END:VEVENT');
+  };
+  const monthDay = (k, day) => { const f = new Date(today.getFullYear(), today.getMonth() + k, 1);
+    return new Date(f.getFullYear(), f.getMonth(), Math.min(day, new Date(f.getFullYear(), f.getMonth() + 1, 0).getDate())); };
+
+  (d.debts || []).forEach((x, i) => {
+    const day = parseInt(x.dueDay); if (!day || x.paid) return;
+    const monthly = parseNum(x.monthly);
+    let rem = getDebtTotal(x) > 0 ? getDebtRemaining(x) : Infinity;
+    for (let k = 0; k < 12 && rem > DEBT_EPS; k++) {
+      const due = monthDay(k, day);
+      if (due < today || isDebtMonthPaid(x, _monthKeyOf(due))) continue;
+      add('debt-' + i + '-' + ymd(due), due, 'قسط ' + (x.name || ''), null, true);
+      if (monthly > 0) rem -= monthly;
+    }
+  });
+  (d.visa || []).forEach((v, i) => {
+    const day = parseInt(v.dueDay);
+    if (day) for (let k = 0; k < 12; k++) { const due = monthDay(k, day); add('visa-' + i + '-' + ymd(due), due, 'سداد فيزا ' + (v.name || ''), null, true); }
+    const ren = parseNum(v.renewFee) > 0 ? _visaNextRenewal(v) : null;
+    if (ren) { const r = new Date(today); r.setDate(r.getDate() + ren.daysUntil); add('renew-' + i + '-' + ymd(r), r, 'تجديد فيزا ' + (v.name || ''), null, true); }
+  });
+  (customReminders || []).forEach(r => {
+    if (!r || r.active === false) return;
+    const uid = 'rem-' + r.id;
+    if (r.type === 'once') { if (!r.done && r.date) add(uid, at(r.date), r.text); }
+    else if (r.type === 'weekly') { const st = _weeklyReminderStatus(r), s = new Date(today); s.setDate(s.getDate() + st.daysLeft); add(uid, s, r.text, 'FREQ=WEEKLY'); }
+    else if (r.type === 'recurring') { const st = _recurringReminderStatus(r); const s = at(st.nextDueKey); add(uid, s < today ? today : s, r.text, 'FREQ=DAILY;INTERVAL=' + st.interval); }
+    else if (r.type === 'monthly') {
+      const st = _monthlyReminderStatus(r);
+      const days = st.day > 28 ? 'BYMONTHDAY=' + Array.from({ length: st.day - 27 }, (_, i) => 28 + i).join(',') + ';BYSETPOS=-1' : 'BYMONTHDAY=' + st.day;
+      add(uid, at(st.nextDueKey), r.text, 'FREQ=MONTHLY;INTERVAL=' + st.every + ';' + days);
+    } else if (r.type === 'daily') {
+      const st = _dailyReminderStatus(r); const left = st.remaining;
+      if (!st.finished && left > 0) { const s = new Date(today); if (st.doneToday) s.setDate(s.getDate() + 1); add(uid, s, r.text, 'FREQ=DAILY;COUNT=' + left); }
+    }
+  });
+  out.push('END:VCALENDAR');
+  return out.join('\r\n');
+}
+function downloadVaultIcs() {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([buildVaultIcs()], { type: 'text/calendar;charset=utf-8' }));
+  a.download = 'vault-reminders.ics';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+}
+{
+  const list = document.getElementById('pgRemindersList');
+  if (list) {
+    const b = document.createElement('button');
+    b.type = 'button'; b.textContent = '📅 تصدير للتقويم';
+    b.style.cssText = 'display:block;width:100%;margin:0 0 12px;padding:12px;border-radius:12px;border:1px solid currentColor;background:transparent;color:inherit;font:inherit;font-weight:700;cursor:pointer';
+    b.onclick = downloadVaultIcs;
+    list.before(b);
+  }
+}
