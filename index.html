@@ -23,6 +23,17 @@ try {
     Storage.prototype.setItem = function (k, v) {
       try { return _orig.call(this, k, v); }
       catch (e) {
+        // قبل التحذير: نفضّي مساحة من النسخ المكررة (نسيب أحدث نسخة أمان) ونجرب نحفظ تاني
+        try {
+          var self = this;
+          Object.keys(self).forEach(function (key) {
+            if (/^_visaNotifSent_/.test(key)) { self.removeItem(key); return; }
+            if (!/^vaultBak_/.test(key)) return;
+            var arr = JSON.parse(self.getItem(key) || '[]');
+            if (arr.length > 1) _orig.call(self, key, JSON.stringify(arr.slice(0, 1)));
+          });
+          return _orig.call(self, k, v);
+        } catch (retryErr) {}
         var quota = e && (e.name === 'QuotaExceededError' || e.name === 'NS_ERROR_DOM_QUOTA_REACHED' || e.code === 22 || e.code === 1014);
         if (!quota) throw e;
         console.error('Storage quota exceeded:', k);
