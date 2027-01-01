@@ -71,6 +71,52 @@ try {
     };
   } catch (e) {}
 })();
+// صور الكروت أكبر من حد localStorage: بتتخزن في IndexedDB، ومكانها في localStorage رمز صغير
+(function () {
+  var KEY = 'financeApp_v3', map = {}, saved = {}, latest = null;
+  var proto = Storage.prototype, set = proto.setItem, get = proto.getItem;
+  var db = new Promise(function (ok, no) {
+    var r = indexedDB.open('vaultImages', 1);
+    r.onupgradeneeded = function () { r.result.createObjectStore('img'); };
+    r.onsuccess = function () { ok(r.result); };
+    r.onerror = function () { no(r.error); };
+  });
+  function id(s) { var h = 0; for (var i = 0; i < s.length; i += 7) h = (h * 31 + s.charCodeAt(i)) | 0; return 'idbimg:' + s.length + '-' + (h >>> 0); }
+  function expand(s) { return s && s.indexOf('idbimg:') > -1 ? s.replace(/idbimg:\d+-\d+/g, function (t) { return map[t] || t; }) : s; }
+  function pack(s) { return s.replace(/data:image\/[^"\\]+/g, function (u) { var t = id(u); map[t] = u; return saved[t] ? t : u; }); }
+  proto.getItem = function (k) { var v = get.call(this, k); return this === localStorage && k === KEY ? expand(v) : v; };
+  proto.setItem = function (k, v) {
+    if (this !== localStorage || k !== KEY) return set.call(this, k, v);
+    v = latest = String(v);
+    var out = pack(v), waiting = Object.keys(map).filter(function (t) { return !saved[t] && out.indexOf(map[t]) > -1; });
+    if (!waiting.length) return set.call(this, k, out);
+    // الرمز مابيتكتبش إلا بعد ما الصورة تتأكد في IndexedDB
+    db.then(function (d) {
+      var tx = d.transaction('img', 'readwrite');
+      waiting.forEach(function (t) { tx.objectStore('img').put(map[t], t); });
+      tx.oncomplete = function () { waiting.forEach(function (t) { saved[t] = 1; }); set.call(localStorage, KEY, pack(latest)); };
+      tx.onabort = function () { set.call(localStorage, KEY, latest); };
+    }).catch(function () { set.call(localStorage, KEY, latest); });
+  };
+  db.then(function (d) {
+    var c = d.transaction('img').objectStore('img').openCursor();
+    c.onsuccess = function () {
+      var x = c.result;
+      if (x) { map[x.key] = x.value; saved[x.key] = 1; x.continue(); return; }
+      // لو التطبيق قرا البيانات قبل ما الصور تجهز، نرجعها مكان الرموز
+      var show = function () {
+        try {
+          var changed = false;
+          Object.keys(state).forEach(function (m) { (state[m] && state[m].visa || []).forEach(function (card) {
+            ['imgFront', 'imgBack'].forEach(function (f) { var full = expand(card[f]); if (full !== card[f]) { card[f] = full; changed = true; } });
+          }); });
+          if (changed) render();
+        } catch (e) {}
+      };
+      show(); window.addEventListener('load', show, { once: true });
+    };
+  }).catch(function () {});
+})();
 </script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
