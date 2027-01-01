@@ -16,6 +16,20 @@ try {
   }
   document.documentElement.setAttribute('data-theme', _savedTheme || 'gray');   // مستخدم جديد → الهوية الجديدة؛ المستخدم القديم بيفضل على ثيمه
 } catch(e) {}
+// ننقل النسخ الاحتياطية من localStorage (حوالي 5MB بس) لـ IndexedDB. مفيش حاجة بتتمسح قبل ما تتكتب هناك
+(function () {
+  try {
+    var keys = Object.keys(localStorage).filter(function (k) { return /^(vaultBak_|mataa_last_good_)/.test(k); });
+    if (!keys.length) return;
+    var req = indexedDB.open('vaultArchive', 1);
+    req.onupgradeneeded = function () { req.result.createObjectStore('kv'); };
+    req.onsuccess = function () {
+      var tx = req.result.transaction('kv', 'readwrite'), st = tx.objectStore('kv'), moved = {};
+      keys.forEach(function (k) { moved[k] = localStorage.getItem(k); st.put(moved[k], k + '#' + Date.now()); });
+      tx.oncomplete = function () { keys.forEach(function (k) { if (localStorage.getItem(k) === moved[k]) localStorage.removeItem(k); }); };
+    };
+  } catch (e) {}
+})();
 // لو مساحة المتصفح امتلت: نمسك الخطأ بدل ما يفشل الحفظ بصمت، وننبّه المستخدم ياخد نسخة احتياطية
 (function () {
   try {
@@ -41,10 +55,13 @@ try {
           _warned = true;
           setTimeout(function () { _warned = false; }, 60000);
           var show = function () {
+            var big = Object.keys(localStorage).map(function (key) { return [key, Math.round((localStorage.getItem(key) || '').length / 1024)]; })
+              .sort(function (x, y) { return y[1] - x[1]; }).slice(0, 4).map(function (x) { return x[0].slice(0, 30) + ': ' + x[1] + 'K'; }).join(' | ');
             var b = document.createElement('div');
             b.setAttribute('role', 'alert');
             b.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:100000;background:#991b1b;color:#fff;padding:12px 16px;font:700 0.85rem Cairo,sans-serif;text-align:center;direction:rtl;box-shadow:0 4px 16px rgba(0,0,0,.35)';
             b.innerHTML = '⚠️ مساحة التخزين في المتصفح امتلت — آخر تعديلات ممكن ما تتحفظش. صدّر نسخة احتياطية الأول وامسح بيانات قديمة. <button style="margin-inline-start:10px;padding:4px 12px;border:0;border-radius:8px;font:inherit;cursor:pointer" onclick="try{exportJSON()}catch(e){}">📥 تصدير</button> <button style="margin-inline-start:6px;padding:4px 10px;border:0;border-radius:8px;font:inherit;cursor:pointer;background:transparent;color:#fff" onclick="this.parentNode.remove()">✕</button>';
+            var info = document.createElement('div'); info.dir = 'ltr'; info.textContent = big; b.appendChild(info);
             document.body.appendChild(b);
           };
           if (document.body) show(); else window.addEventListener('DOMContentLoaded', show, { once: true });
