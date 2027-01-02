@@ -10535,7 +10535,19 @@ function _enterLocalMode() {
   if (!fbLoaded) { fbLoaded = true; _doPageInit(); }
 }
 
+// تبويب العروض اتلغى: بنمسح بياناته من كل الشهور. بعد ما بيانات السحابة توصل بس، عشان ما نكتبش نسخة جهاز قديمة فوقها
+function _purgeOffers() {
+  if (!fbSet && !localStorage.getItem('localOnlyMode')) return;
+  let changed = false;
+  Object.keys(state).filter(k => /^\d{4}-\d{2}$/.test(k)).forEach(k => {
+    const m = state[k]; if (!m) return;
+    if (m.offers && Object.keys(m.offers).length) { m.offers = []; changed = true; }
+    if (m.offerPoints) { delete m.offerPoints; changed = true; }
+  });
+  if (changed) saveState();
+}
 function _doPageInit() {
+  _purgeOffers();
   // أول استدعاء: تهيئة كاملة. الاستدعاء التاني (لما Firebase يرد بعد العرض الفوري من الجهاز): تحديث فقط
   if (window._pageInitDone) {
     try {
