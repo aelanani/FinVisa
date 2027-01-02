@@ -1206,6 +1206,37 @@ function _visaDueNextDate(day, today) {
   if (day <= today.getDate()) { m += 1; if (m > 11) { m = 0; y += 1; } }
   return new Date(y, m, day);
 }
+// كشف الشهر اللي فات لكروت "السداد في الشهر القادم": معاده في الشهر الحالي، والشهر الجديد بيبدأ بمطلوب فاضي
+function _visaCarry(today) {
+  today = today || new Date();
+  const cur = getCurrentMonthKey();
+  const p = new Date(today.getFullYear(), today.getMonth() - 1, 1);
+  const key = p.getFullYear() + '-' + String(p.getMonth() + 1).padStart(2, '0');
+  // لو إنت فاتح الشهر اللي فات نفسه، كروته ظاهرة في القايمة أصلاً
+  if (currentMonth === key || !state[key] || !state[cur]) return [];
+  const t0 = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+  const dim = new Date(today.getFullYear(), today.getMonth() + 1, 0).getDate();
+  const out = [];
+  (state[key].visa || []).forEach((v, i) => {
+    const day = parseInt(v.dueDay), rem = _r2(parseNum(v.required) - parseNum(v.paidAmount));
+    if (!_visaNextDueMode(v) || !day || v.paid || rem <= 0) return;
+    const due = new Date(today.getFullYear(), today.getMonth(), Math.min(day, dim));
+    const daysUntil = Math.round((due - t0) / 86400000);
+    const vis = ((getData() || {}).visa || []).findIndex(x => x.name === v.name);
+    out.push({ name: (v.name || 'بطاقة') + ' — كشف ' + monthLabel(key), groupKey: 'carry-' + i, type: '💳 فيزا', day: due.getDate(), amount: rem, done: false, isIncome: false,
+      visaIdx: vis < 0 ? undefined : vis, cardName: v.name, carryKey: key, carryIdx: i, dueKey: 'carry-' + i, exact: true, daysUntil, overdue: daysUntil < 0,
+      daysLate: Math.max(0, -daysUntil), businessDaysUntil: daysUntil < 0 ? 0 : _businessDaysBetween(t0, due), alertDays: parseInt(v.alertDays) || 3, weekdayLbl: _weekdayArOf(due) });
+  });
+  return out;
+}
+function payVisaCarry(key, i) {
+  const v = state[key] && state[key].visa && state[key].visa[i]; if (!v) return;
+  const rem = _r2(parseNum(v.required) - parseNum(v.paidAmount));
+  if (!confirm(`تأكيد سداد ${fmt(rem)} ج.م من كشف ${monthLabel(key)} — ${v.name || 'بطاقة'}؟`)) return;
+  v.paidAmount = parseNum(v.required).toFixed(2); v.payPct = 100; v.paid = true;
+  autoSave(); renderVisa(); renderDueDates(); _dueRefreshOpen(); updateDueNotifBadge();
+  toast('✅ اتسددت الفيزا بالكامل');
+}
 // SORT MODE (افتراضي / الأحدث / الأقرب استحقاقًا)
 // ══════════════════════════════════════════
 const SORT_LABELS = { default: '🗂 ترتيبي (يدوي)', newest: '🆕 أحدث إضافة', due: '📅 الأقرب استحقاقًا', maturity: '⏳ الأقرب انتهاءً', type: '🔒 نوع البطاقة' };
@@ -1639,6 +1670,9 @@ function renderVisa() {
       else { dueTxt = `متبقي ${daysUntilDue} يوم على يوم ${dueDayNum}${_visaNextDueMode(row)?' (الشهر القادم)':''}`; dueBg='transparent'; dueColor='var(--muted)'; }
       dueBadgeHtml = ` · <span style="display:inline-block;white-space:nowrap;${dueBg!=='transparent'?`background:${dueBg};padding:1px 7px;border-radius:6px;`:''}color:${dueColor};font-weight:700">${dueTxt}</span>`;
     }
+
+    const _carry = _visaCarry(_todayD).find(c => c.cardName === row.name);
+    if (_carry) dueBadgeHtml += ` · <span style="display:inline-block;background:#fdf0ec;color:#922b18;padding:1px 7px;border-radius:6px;font-weight:700">كشف ${monthLabel(_carry.carryKey)}: ${fmt(_carry.amount)} يوم ${_carry.day}</span>`;
 
     const limit = parseNum(row.limit);
     // ── دورة الكارت (من يوم X إلى يوم Y): هل إحنا جواها وباقي كام يوم ──
@@ -2710,27 +2744,27 @@ function _stockKeys() {
 }
 function _stockEnd(k) { const r = _stockStore()[k]; return (r && r.end !== undefined && r.end !== '' && r.end !== null) ? parseNum(r.end) : null; }
 function _stockDeps(k) { const r = _stockStore()[k]; return (r && Array.isArray(r.dep)) ? r.dep : []; }
+// قيمة المحفظة بتترحّل من شهر للتاني (مش بتتصفّر). base = قيمة المحفظة (بتتعدّل يدوي)، end = قيمتها آخر الشهر
+function _stockBase(k) { const r = _stockStore()[k]; return (r && r.base !== undefined && r.base !== '' && r.base !== null) ? parseNum(r.base) : null; }
 function _stockCalc(k) {
   const st = _stockStore();
-  const prevKeys = Object.keys(st).filter(x => /^\d{4}-\d{2}$/.test(x) && x < k && _stockEnd(x) !== null).sort();
-  const start = prevKeys.length ? _stockEnd(prevKeys[prevKeys.length - 1]) : 0;
-  const dep = _stockDeps(k).reduce((a, d) => a + parseNum(d.amt), 0);
-  const end = _stockEnd(k);
-  const base = start + dep;
+  const dep = x => _stockDeps(x).reduce((a, d) => a + parseNum(d.amt), 0);   // إيداعات متسجلة من النظام القديم
+  let carried = 0;
+  Object.keys(st).filter(x => /^\d{4}-\d{2}$/.test(x) && x < k).sort().forEach(x => {
+    const b = _stockBase(x), e = _stockEnd(x);
+    carried = e !== null ? e : (b !== null ? b : carried + dep(x));
+  });
+  const own = _stockBase(k), base = own !== null ? own : carried + dep(k), end = _stockEnd(k);
   const pl = end === null ? null : end - base;
-  return { start, dep, end, pl, pct: (pl !== null && base > 0) ? pl / base * 100 : null };
+  return { base, end, pl, manual: own !== null, pct: (pl !== null && base > 0) ? pl / base * 100 : null };
 }
 function _stockMonthLabel(k) { const [y, m] = k.split('-'); return (typeof ARABIC_MONTHS !== 'undefined' ? ARABIC_MONTHS[parseInt(m) - 1] : m) + ' ' + y; }
 function _stockShift(k, d) { let [y, m] = k.split('-').map(Number); m += d; while (m > 12) { m -= 12; y++; } while (m < 1) { m += 12; y--; } return y + '-' + String(m).padStart(2, '0'); }
 function stockNav(d) { _stockMonth = _stockShift(_stockMonth || currentMonth, d); renderStock(); }
-function stockAddDep(sign) {
-  const k = _stockMonth || currentMonth;
-  const a = document.getElementById('stockAmt'), n = document.getElementById('stockNote');
-  const v = parseNum(a && a.value); if (!v) { toast('اكتب المبلغ'); return; }
-  const st = _stockStore(); if (!st[k]) st[k] = { dep: [], end: '' }; if (!Array.isArray(st[k].dep)) st[k].dep = [];
-  const stamp = _nowStamp();
-  st[k].dep.push({ amt: sign * Math.abs(v), note: (n && n.value || '').trim(), date: stamp.date });
-  autoSave(); renderStock(); toast(sign > 0 ? '✅ تم تسجيل الإيداع' : '✅ تم تسجيل السحب');
+function stockSetBase(val) {
+  const k = _stockMonth || currentMonth, st = _stockStore(); if (!st[k]) st[k] = { dep: [], end: '' };
+  if (String(val).trim() === '') delete st[k].base; else st[k].base = String(parseNum(val));
+  autoSave(); renderStock();
 }
 function stockDelDep(i) {
   const k = _stockMonth || currentMonth, r = _stockStore()[k]; if (!r || !r.dep) return;
@@ -2749,25 +2783,24 @@ function renderStock() {
   const k = _stockMonth, c = _stockCalc(k), deps = _stockDeps(k);
   const col = v => v === null ? 'var(--muted)' : v >= 0 ? 'var(--accent2)' : 'var(--danger)';
   const hist = _stockKeys().slice().reverse().map(x => {
-    const h = _stockCalc(x); if (h.end === null && !h.dep) return '';
-    return '<tr' + (x === k ? ' class="cur"' : '') + ' onclick="_stockMonth=\'' + x + '\';renderStock()"><td>' + _stockMonthLabel(x) + '</td><td>' + fmt(Math.round(h.start)) + '</td><td>' + _stockMoney(h.dep, true) + '</td><td>' + (h.end === null ? '—' : fmt(Math.round(h.end))) + '</td><td style="color:' + col(h.pl) + ';font-weight:800">' + (h.pl === null ? '—' : _stockMoney(h.pl, true) + (h.pct !== null ? ' <small>(' + (h.pct >= 0 ? '+' : '') + h.pct.toFixed(1) + '%)</small>' : '')) + '</td></tr>';
+    const h = _stockCalc(x); if (h.end === null && !h.manual && !_stockDeps(x).length) return '';
+    return '<tr' + (x === k ? ' class="cur"' : '') + ' onclick="_stockMonth=\'' + x + '\';renderStock()"><td>' + _stockMonthLabel(x) + '</td><td>' + fmt(Math.round(h.base)) + '</td><td>' + (h.end === null ? '—' : fmt(Math.round(h.end))) + '</td><td style="color:' + col(h.pl) + ';font-weight:800">' + (h.pl === null ? '—' : _stockMoney(h.pl, true) + (h.pct !== null ? ' <small>(' + (h.pct >= 0 ? '+' : '') + h.pct.toFixed(1) + '%)</small>' : '')) + '</td></tr>';
   }).join('');
-  const allK = _stockKeys(); let totPL = 0, totDep = 0, lastEnd = null;
-  allK.forEach(x => { const h = _stockCalc(x); if (h.pl !== null) totPL += h.pl; totDep += h.dep; if (h.end !== null) lastEnd = h.end; });
+  const allK = _stockKeys(); let totPL = 0, lastEnd = null;
+  allK.forEach(x => { const h = _stockCalc(x); if (h.pl !== null) totPL += h.pl; if (h.end !== null) lastEnd = h.end; });
   card.innerHTML =
     '<div class="stock-head"><div class="stock-title">💹 محفظة البورصة</div>' +
     '<div class="stock-nav"><button type="button" onclick="stockNav(-1)" aria-label="الشهر السابق">›</button><b>' + _stockMonthLabel(k) + '</b><button type="button" onclick="stockNav(1)" aria-label="الشهر التالي">‹</button></div></div>' +
     '<div class="stock-tiles">' +
-      '<div class="stock-tile"><span>أول الشهر</span><b>' + fmt(Math.round(c.start)) + '</b></div>' +
-      '<div class="stock-tile"><span>صافي الإيداعات</span><b>' + _stockMoney(c.dep, true) + '</b></div>' +
+      '<div class="stock-tile"><span>قيمة المحفظة</span><b>' + fmt(Math.round(c.base)) + '</b></div>' +
+      '<div class="stock-tile"><span>آخر الشهر</span><b>' + (c.end === null ? '—' : fmt(Math.round(c.end))) + '</b></div>' +
       '<div class="stock-tile stock-pl" style="--c:' + col(c.pl) + '"><span>' + (c.pl === null ? 'ربح/خسارة الشهر' : c.pl >= 0 ? '📈 ربح الشهر' : '📉 خسارة الشهر') + '</span><b>' + (c.pl === null ? 'اكتب قيمة آخر الشهر' : _stockMoney(c.pl, true) + (c.pct !== null ? ' <small>(' + (c.pct >= 0 ? '+' : '') + c.pct.toFixed(1) + '%)</small>' : '')) + '</b></div>' +
     '</div>' +
-    '<div class="stock-form"><label class="stock-f"><span>💰 قيمة المحفظة آخر الشهر</span><input class="cell-input" type="number" lang="en" inputmode="decimal" value="' + (c.end === null ? '' : c.end) + '" placeholder="مثال: 120000" onchange="stockSetEnd(this.value)"></label></div>' +
-    '<div class="stock-form"><label class="stock-f" style="flex:1 1 130px"><span>مبلغ داخل المحفظة</span><input id="stockAmt" class="cell-input" type="number" lang="en" inputmode="decimal" placeholder="مثال: 100000" onkeydown="if(event.key===\'Enter\')stockAddDep(1)"></label>' +
-    '<label class="stock-f" style="flex:1 1 120px"><span>البيان (اختياري)</span><input id="stockNote" class="cell-input" placeholder="مثال: إيداع من الراتب" onkeydown="if(event.key===\'Enter\')stockAddDep(1)"></label>' +
-    '<div class="stock-btns"><button type="button" class="vq-add" onclick="stockAddDep(1)">+ إيداع</button><button type="button" class="stock-wd" onclick="stockAddDep(-1)">− سحب</button></div></div>' +
+    '<div class="stock-form">' +
+    '<label class="stock-f" style="flex:1 1 140px"><span>💼 قيمة المحفظة</span><input class="cell-input" type="number" lang="en" inputmode="decimal" value="' + Math.round(c.base * 100) / 100 + '" onchange="stockSetBase(this.value)"></label>' +
+    '<label class="stock-f" style="flex:1 1 140px"><span>💰 قيمتها آخر الشهر</span><input class="cell-input" type="number" lang="en" inputmode="decimal" value="' + (c.end === null ? '' : c.end) + '" placeholder="مثال: 120000" onchange="stockSetEnd(this.value)"></label></div>' +
     (deps.length ? '<div class="stock-deps">' + deps.map((d, i) => '<div class="stock-dep"><span>' + (parseNum(d.amt) >= 0 ? '⬆️ إيداع' : '⬇️ سحب') + (d.note ? ' · ' + esc(d.note) : '') + '<small> · ' + esc(d.date || '') + '</small></span><b style="color:' + (parseNum(d.amt) >= 0 ? 'var(--accent2)' : 'var(--danger)') + '">' + _stockMoney(parseNum(d.amt), true) + '</b><button type="button" onclick="stockDelDep(' + i + ')" aria-label="حذف">×</button></div>').join('') + '</div>' : '') +
-    (hist ? '<div class="stock-hist"><div class="stock-hist-title">السجل الشهري <span>· إجمالي المودع ' + _stockMoney(totDep, false) + ' · إجمالي الربح/الخسارة <b style="color:' + col(totPL) + '">' + _stockMoney(totPL, true) + '</b>' + (lastEnd !== null ? ' · القيمة الحالية ' + fmt(Math.round(lastEnd)) : '') + '</span></div><div class="stock-tbl-wrap"><table class="stock-tbl"><thead><tr><th>الشهر</th><th>أول الشهر</th><th>إيداعات</th><th>آخر الشهر</th><th>ربح/خسارة</th></tr></thead><tbody>' + hist + '</tbody></table></div></div>' : '');
+    (hist ? '<div class="stock-hist"><div class="stock-hist-title">السجل الشهري <span>· إجمالي الربح/الخسارة <b style="color:' + col(totPL) + '">' + _stockMoney(totPL, true) + '</b>' + (lastEnd !== null ? ' · القيمة الحالية ' + fmt(Math.round(lastEnd)) : '') + '</span></div><div class="stock-tbl-wrap"><table class="stock-tbl"><thead><tr><th>الشهر</th><th>قيمة المحفظة</th><th>آخر الشهر</th><th>ربح/خسارة</th></tr></thead><tbody>' + hist + '</tbody></table></div></div>' : '');
 }
 
 function renderWallets() {
@@ -3309,6 +3342,7 @@ function _dueActionBtn(it, variant) {
       ? `<button class="${base} pay all" onclick="${stop}quickPayDebtsBulk(${JSON.stringify(it.debtIdxs)})">💳 سداد الكل <b>${it.debtIdxs.length}</b></button>`
       : `<button class="${base} pay" onclick="${stop}closeDueDropdown();openDebtModal(${it.debtIdxs[0]})">💳 سداد</button>`;
   }
+  if (it.carryKey) return `<button class="${base} pay" onclick="${stop}payVisaCarry('${it.carryKey}',${it.carryIdx})">💳 سداد بالكامل</button>`;
   if (it.type === '💳 فيزا' && !it.done && it.visaIdxs && it.visaIdxs.length) {
     return `<button class="${base} pay${it.visaIdxs.length > 1 ? ' all' : ''}" onclick="${stop}payVisaFull(${JSON.stringify(it.visaIdxs)})">💳 ${it.visaIdxs.length > 1 ? 'سداد الكل <b>' + it.visaIdxs.length + '</b>' : 'سداد بالكامل'}</button>`;
   }
@@ -6119,7 +6153,7 @@ function _groupDueItems(items) {
   items.forEach(it => {
     const key = (it.groupKey || it.name || '').trim();
     const found = groups.find(g =>
-      g.type === it.type && g.done === it.done && g.dueKey === it.dueKey && g.yearlyDaysUntil === it.yearlyDaysUntil &&
+      g.type === it.type && g.done === it.done && g.dueKey === it.dueKey && !it.carryKey && g.yearlyDaysUntil === it.yearlyDaysUntil &&
       // نفس اليوم — أو الاتنين متأخرين (المتأخر بيتجمّع حتى لو اليوم مختلف)
       (g.day === it.day || (g.overdue && it.overdue && !it.custom)) &&
       (it.custom ? g.groupKey === key : _dueSameName(g.groupKey, key))
@@ -6176,6 +6210,7 @@ function renderDueDates() {
     if (!ren) return;
     items.push({ name: (v.name || 'بطاقة') + ' — تجديد سنوي', groupKey: 'visa-renew-' + vIdx, type: '🔄 تجديد الفيزا', day: ren.target.getDate(), amount: parseNum(v.renewFee), done: false, isIncome: false, visaIdx: vIdx, isYearly: true, yearlyDaysUntil: ren.daysUntil, yearlyWeekday: ren.weekday });
   });
+  items.push(..._visaCarry(today));
   const curMonthKeyForCerts = getCurrentMonthKey();
   d.certs.forEach((c, cIdx) => {
     const day0 = parseInt(c.dayOfMonth);
@@ -8888,6 +8923,7 @@ function renderDueDropdownContent() {
     if (!ren) return;
     items.push({ name: (v.name || 'بطاقة') + ' — تجديد سنوي', groupKey: 'visa-renew-' + vIdx, type: '🔄 تجديد الفيزا', day: ren.target.getDate(), amount: parseNum(v.renewFee), done: false, isIncome: false, visaIdx: vIdx, isYearly: true, yearlyDaysUntil: ren.daysUntil, yearlyWeekday: ren.weekday });
   });
+  items.push(..._visaCarry(today));
   const curKeyForCertsDrop = getCurrentMonthKey();
   d.certs.forEach((c, cIdx) => {
     const day0 = parseInt(c.dayOfMonth); if (!day0) return;
@@ -9210,6 +9246,7 @@ const _refB = _alertRef(d);
       items.push({ day, done, type: 'visa', name: v.name || 'بطاقة', businessDaysUntil: bdays, alertDays: parseInt(v.alertDays) || 3, overdue, daysLate: overdue ? todayDay - day : 0, amount: _r2(req - paid) });
     }
   });
+  _visaCarry(today).forEach(c => items.push({ ...c, type: 'visa' }));
   d.debts.forEach(dd => {
     // القسط القادم الفعلي (الشهر ده لو لسه ماتسددش، وإلا الشهر اللي بعده...) ويفضل ينبّه لحد ما المديونية تخلص
     const nd = getDebtNextDue(dd, today); if (!nd) return;
