@@ -1201,9 +1201,12 @@ function _restoreFocus(snap, container) {
 // ── معاد سداد الفيزا: لو الكارت معلّم "السداد في الشهر القادم" (زي بنك الإسكندرية: كشف الشهر ده بيتسدد يوم 5 الشهر الجاي)
 //    يبقى المعاد دايمًا أقرب تاريخ قادم ليوم السداد ومبيتحسبش متأخر ──
 function _visaNextDueMode(v) { return !!(v && v.dueNextMonth); }
-function _visaDueNextDate(day, today) {
+function _visaDueNextDate(day, today, v) {
   let m = today.getMonth(), y = today.getFullYear();
-  if (day <= today.getDate()) { m += 1; if (m > 11) { m = 0; y += 1; } }
+  // كشف الشهر ده (اتسجل، أو يوم الكارت عدّى والمطلوب مكتوب) بيتسدد الشهر الجاي حتى لو يوم السداد لسه ماعداش
+  const key = getCurrentMonthKey();
+  const fresh = !!v && (v.stmt === key || (currentMonth === key && _stmtDay(v) > 0 && today.getDate() >= _stmtDay(v) && parseNum(v.required) > 0));
+  if (fresh || day <= today.getDate()) { m += 1; if (m > 11) { m = 0; y += 1; } }
   return new Date(y, m, day);
 }
 // كشف الشهر اللي فات لكروت "السداد في الشهر القادم": معاده في الشهر الحالي، والشهر الجديد بيبدأ بمطلوب فاضي
@@ -1237,6 +1240,63 @@ function payVisaCarry(key, i) {
   autoSave(); renderVisa(); renderDueDates(); _dueRefreshOpen(); updateDueNotifBadge();
   toast('✅ اتسددت الفيزا بالكامل');
 }
+// ── كشف الحساب: يوم بداية دورة الكارت بتوصل رسالة المديونية، فبنسأل عنها لحد ما تتسجل (أو "مفيش مديونية") ──
+function _stmtDay(v) { const f = parseInt(v.cycleFrom), t = parseInt(v.cycleTo); return f || (t ? (t % 31) + 1 : 0); }
+function _stmtPending(today) {
+  today = today || new Date();
+  const key = getCurrentMonthKey(), m = state[key]; if (!m) return [];
+  const dim = new Date(today.getFullYear(), today.getMonth() + 1, 0).getDate();
+  return (m.visa || []).map((v, i) => ({ v, i, day: Math.min(_stmtDay(v), dim) }))
+    .filter(x => x.day && today.getDate() >= x.day && x.v.stmt !== key && !x.v.paid && !parseNum(x.v.required));
+}
+function _stmtSave(i, amount, dateStr) {
+  const key = getCurrentMonthKey(), v = state[key] && state[key].visa[i]; if (!v) return false;
+  if (amount === null) { v.stmt = key; v.stmtNone = key; }
+  else {
+    const amt = parseNum(amount), mk = String(dateStr || '').slice(0, 7);
+    const now = new Date(), n = new Date(now.getFullYear(), now.getMonth() + 1, 1);
+    const nextKey = n.getFullYear() + '-' + String(n.getMonth() + 1).padStart(2, '0');
+    if (!(amt > 0) || (mk !== key && mk !== nextKey)) return false;
+    v.required = String(amt); v.dueDay = String(parseInt(dateStr.slice(8, 10))); v.dueNextMonth = mk === nextKey;
+    v.stmt = key; delete v.stmtNone;
+  }
+  autoSave(); return true;
+}
+function openStmtModal() {
+  document.getElementById('stmtModal')?.remove();
+  const list = _stmtPending(); if (!list.length) return;
+  const box = document.createElement('div'); box.id = 'stmtModal'; box.dir = 'rtl';
+  box.style.cssText = 'position:fixed;inset:0;z-index:100000;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:14px';
+  const inp = 'width:100%;box-sizing:border-box;margin-top:4px';
+  box.innerHTML = '<div style="background:var(--surface);color:var(--text);border-radius:16px;padding:16px;width:min(420px,100%);max-height:85vh;overflow:auto">' +
+    '<div style="font-weight:800;margin-bottom:10px">📩 كشف حساب الشهر ده</div>' +
+    list.map(x => '<div data-i="' + x.i + '" style="border:1px solid var(--border);border-radius:12px;padding:10px;margin-bottom:10px">' +
+      '<b data-no-i18n>' + esc(x.v.name || 'بطاقة') + '</b> <small>· يوم ' + x.day + '</small>' +
+      '<label style="display:block;margin-top:8px">المديونية<input class="cell-input" type="number" lang="en" inputmode="decimal" style="' + inp + '"></label>' +
+      '<label style="display:block;margin-top:8px">آخر ميعاد للسداد<input class="cell-input" type="date" style="' + inp + '"></label>' +
+      '<div style="display:flex;gap:8px;margin-top:10px"><button type="button" class="vq-add" data-act="save">حفظ</button><button type="button" class="collapse-all-btn" data-act="none">مفيش مديونية الشهر ده</button></div></div>').join('') +
+    '<button type="button" class="collapse-all-btn" data-act="later">بعدين</button></div>';
+  box.addEventListener('click', e => {
+    const b = e.target.closest('[data-act]'); if (!b) return;
+    if (b.dataset.act === 'later') return box.remove();
+    const row = b.closest('[data-i]'), f = row.querySelectorAll('input');
+    const ok = b.dataset.act === 'none' ? _stmtSave(+row.dataset.i, null) : _stmtSave(+row.dataset.i, f[0].value, f[1].value);
+    if (!ok) return toast('⚠️ اكتب المبلغ وتاريخ في الشهر ده أو الجاي');
+    row.remove();
+    renderVisa(); renderDueDates(); _dueRefreshOpen(); updateDueNotifBadge();
+    if (!box.querySelector('[data-i]')) box.remove();
+  });
+  document.body.appendChild(box);
+}
+// بتفتح لوحدها مرة في اليوم (ومش قبل ما بيانات السحابة توصل)
+let _stmtShownOn = '';
+function _stmtAutoOpen() {
+  if (!fbSet && !localStorage.getItem('localOnlyMode')) return;
+  const day = new Date().toDateString();
+  if (_stmtShownOn === day || !_stmtPending().length) return;
+  _stmtShownOn = day; setTimeout(openStmtModal, 900);
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden && window._pageInitDone) _stmtAutoOpen(); });
 // SORT MODE (افتراضي / الأحدث / الأقرب استحقاقًا)
 // ══════════════════════════════════════════
 const SORT_LABELS = { default: '🗂 ترتيبي (يدوي)', newest: '🆕 أحدث إضافة', due: '📅 الأقرب استحقاقًا', maturity: '⏳ الأقرب انتهاءً', type: '🔒 نوع البطاقة' };
@@ -1658,7 +1718,7 @@ function renderVisa() {
       let isOverdue = !isFullyPaid && dueDayNum < _todayDayNum;
       if (daysUntilDue < 0) daysUntilDue += _daysInMonthNum;
       if (_visaNextDueMode(row)) {
-        const _nd = _visaDueNextDate(dueDayNum, _todayD);
+        const _nd = _visaDueNextDate(dueDayNum, _todayD, row);
         daysUntilDue = Math.round((_nd - new Date(_todayD.getFullYear(), _todayD.getMonth(), _todayD.getDate())) / 86400000);
         isOverdue = false;
       }
@@ -1673,6 +1733,11 @@ function renderVisa() {
 
     const _carry = _visaCarry(_todayD).find(c => c.cardName === row.name);
     if (_carry) dueBadgeHtml += ` · <span style="display:inline-block;background:#fdf0ec;color:#922b18;padding:1px 7px;border-radius:6px;font-weight:700">كشف ${monthLabel(_carry.carryKey)}: ${fmt(_carry.amount)} يوم ${_carry.day}</span>`;
+
+    if (currentMonth === getCurrentMonthKey()) {
+      if (_stmtPending(_todayD).some(x => x.i === origIdx)) dueBadgeHtml += ` · <button type="button" class="ur-mini pay" onclick="event.stopPropagation();openStmtModal()">📩 اكتب المديونية</button>`;
+      else if (row.stmtNone === currentMonth && !req) dueBadgeHtml += ` · <b style="color:var(--accent2)">مفيش مديونية الشهر ده</b>`;
+    }
 
     const limit = parseNum(row.limit);
     // ── دورة الكارت (من يوم X إلى يوم Y): هل إحنا جواها وباقي كام يوم ──
@@ -6238,13 +6303,13 @@ function renderDueDates() {
     // القسط/الاستحقاق اتأخر (يومه فات الشهر ده) ولسه مش متسدد → يفضل "متأخر" لحد ما يتسدد فعلاً
     let overdue = !it.done && it.day < todayDay;
     if (daysUntil < 0) daysUntil += daysInMonth;
-    if (it.nextMode) { overdue = false; daysUntil = Math.round((_visaDueNextDate(it.day, today) - new Date(today.getFullYear(), today.getMonth(), today.getDate())) / 86400000); }
+    if (it.nextMode) { overdue = false; daysUntil = Math.round((_visaDueNextDate(it.day, today, (d.visa || [])[it.visaIdx]) - new Date(today.getFullYear(), today.getMonth(), today.getDate())) / 86400000); }
     it.daysUntil = it.isYearly ? it.yearlyDaysUntil : daysUntil;
     it.overdue = it.isYearly ? false : overdue;
     if (it.type === '💳 فيزا' && it.overdue) it.daysLate = todayDay - it.day;
     if (it.type === '💳 فيزا') {   // بعد ما يوم الاستحقاق فات (متأخر) أيام العمل بتتصفّر
       it.alertDays = parseInt(((d.visa || [])[it.visaIdx] || {}).alertDays) || 3;
-      it.businessDaysUntil = it.overdue ? 0 : _businessDaysBetween(new Date(today.getFullYear(), today.getMonth(), today.getDate()), it.nextMode ? _visaDueNextDate(it.day, today) : new Date(today.getFullYear(), today.getMonth() + (it.day < todayDay ? 1 : 0), it.day));
+      it.businessDaysUntil = it.overdue ? 0 : _businessDaysBetween(new Date(today.getFullYear(), today.getMonth(), today.getDate()), it.nextMode ? _visaDueNextDate(it.day, today, (d.visa || [])[it.visaIdx]) : new Date(today.getFullYear(), today.getMonth() + (it.day < todayDay ? 1 : 0), it.day));
     }
     _applyFz(it, _refP);
   });
@@ -8897,6 +8962,11 @@ function _dueChipText(it) {
 function _fzTitle(it) { return it.fz && it.fz.level !== 'done' ? remT('fz_tip', { p: Math.round(it.fz.u * 100) }) : ''; }
 
 function renderDueDropdownContent() {
+  _renderDueDropdownList();
+  const n = _stmtPending().length;
+  if (n) document.getElementById('dueDropContent').insertAdjacentHTML('afterbegin', `<button type="button" class="ur-btn pay" style="width:100%;margin-bottom:8px" onclick="event.stopPropagation();closeDueDropdown();openStmtModal()">📩 اكتب مديونية ${n} كارت</button>`);
+}
+function _renderDueDropdownList() {
   const d = getData();
   const today = new Date();
   const todayDay = today.getDate();
@@ -8913,7 +8983,7 @@ function renderDueDropdownContent() {
     // نحسب تاريخ الاستحقاق الفعلي (الشهر ده أو الجاي لو اليوم فات) عشان نحسب أيام العمل الحقيقية (أحد-خميس، من غير جمعة وسبت)
     let dueMonth = today.getMonth(), dueYear = today.getFullYear();
     if (day < todayDay) { dueMonth += 1; if (dueMonth > 11) { dueMonth = 0; dueYear += 1; } }
-    const dueDateObj = _visaNextDueMode(v) ? _visaDueNextDate(day, today) : new Date(dueYear, dueMonth, day);
+    const dueDateObj = _visaNextDueMode(v) ? _visaDueNextDate(day, today, v) : new Date(dueYear, dueMonth, day);
     const businessDaysUntil = _businessDaysBetween(todayMidnight0, dueDateObj);
     items.push({ name: v.name || 'بطاقة', groupKey: v.name || 'بطاقة', type: '💳 فيزا', day, amount: rem, done, isIncome: false, visaIdx: vIdx, businessDaysUntil, alertDays: parseInt(v.alertDays) || 3, nextMode: _visaNextDueMode(v) });
   });
@@ -8998,7 +9068,7 @@ function renderDueDropdownContent() {
       if (it.exact) { _applyFz(it, _ref); return; }          // الأقساط: التواريخ محسوبة بدقة من getDebtNextDue
       let du = it.day - todayDay; let overdue = !it.done && it.day < todayDay; if (du < 0) du += daysInMonth;
       // كارت "السداد في الشهر القادم": المعاد أقرب تاريخ قادم ليوم السداد → مبيتحسبش متأخر (زي صفحة الفيزا ونافذة المواعيد)
-      if (it.nextMode) { overdue = false; du = Math.round((_visaDueNextDate(it.day, today) - todayMidnight0) / 86400000); }
+      if (it.nextMode) { overdue = false; du = Math.round((_visaDueNextDate(it.day, today, (d.visa || [])[it.visaIdx]) - todayMidnight0) / 86400000); }
       it.daysUntil = it.custom ? it.daysUntilOverride : (it.isYearly ? it.yearlyDaysUntil : du);
       it.overdue = it.custom ? it.overdueOverride : (it.isYearly ? false : overdue);
       if (it.type === '💳 فيزا' && it.overdue) it.daysLate = todayDay - it.day;
@@ -9242,7 +9312,7 @@ const _refB = _alertRef(d);
     if (!done && req > 0) {
       const _nm = _visaNextDueMode(v);
       const overdue = !_nm && day < todayDay;
-      const bdays = overdue ? 0 : _businessDaysBetween(todayMidnight0b, _nm ? _visaDueNextDate(day, today) : new Date(today.getFullYear(), today.getMonth(), day));
+      const bdays = overdue ? 0 : _businessDaysBetween(todayMidnight0b, _nm ? _visaDueNextDate(day, today, v) : new Date(today.getFullYear(), today.getMonth(), day));
       items.push({ day, done, type: 'visa', name: v.name || 'بطاقة', businessDaysUntil: bdays, alertDays: parseInt(v.alertDays) || 3, overdue, daysLate: overdue ? todayDay - day : 0, amount: _r2(req - paid) });
     }
   });
@@ -10548,6 +10618,7 @@ function _purgeOffers() {
 }
 function _doPageInit() {
   _purgeOffers();
+  setTimeout(_stmtAutoOpen, 0);
   // أول استدعاء: تهيئة كاملة. الاستدعاء التاني (لما Firebase يرد بعد العرض الفوري من الجهاز): تحديث فقط
   if (window._pageInitDone) {
     try {
